@@ -16,8 +16,6 @@ def is_origin_allowed(request: Request) -> bool:
     settings = get_settings()
     origin = request.headers.get("origin")
     if origin is None:
-        # Browser selalu mengirim Origin pada mutasi. Tanpa Origin berarti bukan
-        # browser, yang hanya diizinkan saat development.
         return not settings.is_production
     return origin in settings.app_origins
 

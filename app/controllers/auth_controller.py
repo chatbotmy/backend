@@ -48,7 +48,6 @@ def on_login(
             headers={"Retry-After": str(int(login_limiter.WINDOW.total_seconds()))},
         ) from error
 
-    # Sesi lama pada browser yang sama tidak boleh tertinggal aktif.
     previous = auth_service.authenticate(db, token)
     if previous:
         auth_service.revoke_session(db, previous.session_id)

@@ -27,7 +27,6 @@ def fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(scope="session")
 def database_url() -> URL:
     name = os.environ.get("TEST_POSTGRES_DB", "chatbot_test")
-    # Fixture di bawah menghapus seluruh tabel, jadi nama database dijaga ketat.
     assert name.endswith("_test"), "Database test wajib berakhiran _test"
     return get_settings().database_url.set(database=name)
 

@@ -219,7 +219,6 @@ def test_token_tidak_sah_ditolak(login, client, seeded, kwargs):
     login("karyawan_user")
     (session,) = sessions(seeded)
     token = make_token(session.user_id, session.session_id, **kwargs)
-    # Hash disamakan agar yang diuji benar-benar pemeriksaan JWT.
     session.token_hash = hash_token(token)
     seeded.flush()
     client.cookies.clear()

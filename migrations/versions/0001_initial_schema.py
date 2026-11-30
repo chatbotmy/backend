@@ -379,7 +379,6 @@ def downgrade() -> None:
     op.drop_table("system_metrics")
     op.drop_table("roles")
     op.drop_table("document_classifications")
-    # Tipe enum tidak ikut terhapus bersama tabel. Extension sengaja dibiarkan.
     for name in (
         "audit_status",
         "classification_level",

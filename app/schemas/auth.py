@@ -29,7 +29,6 @@ class CamelModel(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    # Karakter NUL ditolak karena tidak dapat disimpan PostgreSQL.
     username: Annotated[
         str,
         StringConstraints(

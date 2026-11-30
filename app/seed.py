@@ -33,7 +33,6 @@ ROLES = [
     ("Karyawan Umum", "Dokumen umum yang tidak sensitif", ["Public"]),
 ]
 
-# username, nama, email, departemen, jenis pengguna, peran
 USERS = [
     ("super_admin", "Budi Santoso", "budi.s", "IT", UserType.ADMINISTRATOR, None),
     ("auditor_int", "Siti Nurhalizah", "siti.n", "Kepatuhan", UserType.AUDITOR, None),
@@ -59,7 +58,6 @@ def seed(session: Session, password: str) -> None:
 
     roles = {r.role_name: r for r in session.scalars(select(Role))}
     for name, description, permissions in ROLES:
-        # Izin hanya diisi saat peran dibuat agar perubahan admin tidak tertimpa.
         if name not in roles:
             row = Role(
                 role_name=name,

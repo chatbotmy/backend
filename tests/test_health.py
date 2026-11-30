@@ -16,7 +16,6 @@ def test_health_online(client: TestClient) -> None:
 
 def test_health_offline_tanpa_membocorkan_detail() -> None:
     def broken_db() -> Iterator[Session]:
-        # Port 1 tidak pernah melayani PostgreSQL.
         engine = create_engine("postgresql+psycopg://rahasia:rahasia@127.0.0.1:1/x")
         with Session(engine) as session:
             yield session

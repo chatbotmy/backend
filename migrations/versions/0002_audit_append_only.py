@@ -13,8 +13,6 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Satu-satunya UPDATE yang diizinkan adalah ON DELETE SET NULL dari foreign key
-    # user_id. Aksi itu berjalan di dalam trigger, sehingga kedalamannya lebih dari 1.
     op.execute("""
         CREATE FUNCTION audit_logs_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN

@@ -4,9 +4,7 @@ import re
 
 import bcrypt
 
-# Sama dengan PASSWORD_REGEX pada frontend (tugas Week 9).
 PASSWORD_REGEX = re.compile(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9@$!%*#?&]{8,}")
-# bcrypt hanya memproses 72 byte pertama dari password.
 MAX_PASSWORD_BYTES = 72
 BCRYPT_ROUNDS = 12
 
@@ -29,5 +27,4 @@ def verify_password(password: str, password_hash: str) -> bool:
     return bcrypt.checkpw(raw, password_hash.encode())
 
 
-# Dipakai saat username tidak ditemukan agar lama respons tetap serupa.
 DUMMY_PASSWORD_HASH = hash_password("tidak-dipakai")

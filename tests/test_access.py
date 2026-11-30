@@ -138,7 +138,6 @@ def test_hanya_jenis_pengguna_yang_sesuai(typed_client, seeded, username, user_t
     typed_client.post("/api/login", json={"username": username, "password": TEST_PASSWORD})
     path = f"/api/only/{target.lower()}"
     response = typed_client.get(path)
-    # Penolakan harus sudah di-commit, sehingga rollback tidak menghapusnya.
     seeded.rollback()
     denied = seeded.scalars(select(AuditLog).where(AuditLog.action == "ACCESS_DENIED")).all()
     if user_type == target:

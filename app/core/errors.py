@@ -15,7 +15,6 @@ async def handle_http_error(request: Request, error: HTTPException) -> JSONRespo
 
 
 async def handle_validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
-    # Nilai input sengaja tidak dikembalikan karena dapat berisi password.
     fields = sorted({str(item["loc"][-1]) for item in error.errors() if len(item["loc"]) > 1})
     return JSONResponse({"message": "Data yang dikirim tidak valid.", "fields": fields}, 422)
 

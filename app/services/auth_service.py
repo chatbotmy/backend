@@ -31,7 +31,6 @@ class CurrentUser:
 
 def verify_credentials(db: Session, username: str, password: str) -> User | None:
     user = db.scalar(select(User).options(joinedload(User.role)).where(User.username == username))
-    # Hash selalu diperiksa agar akun yang ada dan tidak ada sulit dibedakan dari waktunya.
     matches = verify_password(password, user.password_hash if user else DUMMY_PASSWORD_HASH)
     if user is None or not matches or not user.is_active or user.deleted_at is not None:
         return None
@@ -76,7 +75,6 @@ def _record_failure(db: Session, username: str, ip_address: str) -> None:
         ip_address=ip_address,
         username=username,
     )
-    # Dicatat sekali saat batas tercapai, sehingga serangan tidak membanjiri audit log.
     if login_limiter.is_blocked(db, username, ip_address):
         audit_service.record(
             db,

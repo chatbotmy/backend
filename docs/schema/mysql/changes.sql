@@ -1,5 +1,4 @@
 USE chatbot;
--- users
 ALTER TABLE users DROP FOREIGN KEY fk_users_role;
 ALTER TABLE users
   ADD COLUMN email VARCHAR(254) NOT NULL AFTER full_name,
@@ -11,7 +10,6 @@ ALTER TABLE users
   ADD CONSTRAINT chk_users_role CHECK (
     (user_type = 'KARYAWAN' AND role_id IS NOT NULL) OR
     (user_type <> 'KARYAWAN' AND role_id IS NULL));
--- klasifikasi
 ALTER TABLE document_classifications
   ADD COLUMN level ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL DEFAULT 'MEDIUM';
 CREATE TABLE document_classification_map (
@@ -28,13 +26,11 @@ ALTER TABLE documents
   DROP FOREIGN KEY fk_documents_classification,
   DROP KEY idx_documents_classification,
   DROP COLUMN classification_id;
--- embedding
 ALTER TABLE document_chunks
   DROP KEY idx_chunks_vector,
   DROP COLUMN vector_id,
   ADD COLUMN embedding BLOB NULL,
   ADD COLUMN embedding_model VARCHAR(100) NULL;
--- sitasi dan audit
 DROP TABLE message_sources;
 CREATE TABLE message_sources (
   source_id        BIGINT       NOT NULL AUTO_INCREMENT,
