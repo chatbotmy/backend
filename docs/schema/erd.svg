@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1260" width="1640" height="1260" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"><title id="t">Struktur database SCCA</title><desc id="d">ERD 14 tabel dan 14 foreign key, dikelompokkan menjadi Akses, Dokumen, Percakapan, dan Sistem.</desc><rect width="1640" height="1260" fill="#ffffff"/>
+<text x="40" y="44" font-size="24" font-weight="700" fill="#0f172a">Struktur Database SCCA</text>
+<rect x="40" y="60" width="14" height="14" rx="3" fill="#1d4ed8"/><text x="60" y="72" font-size="14" fill="#334155">Akses</text>
+<rect x="124" y="60" width="14" height="14" rx="3" fill="#15803d"/><text x="144" y="72" font-size="14" fill="#334155">Dokumen</text>
+<rect x="224" y="60" width="14" height="14" rx="3" fill="#b45309"/><text x="244" y="72" font-size="14" fill="#334155">Percakapan</text>
+<rect x="348" y="60" width="14" height="14" rx="3" fill="#6d28d9"/><text x="368" y="72" font-size="14" fill="#334155">Sistem</text>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 143L460 143"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M880 143L760 143"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1180 143L1300 143"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M190 242L190 330"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1450 330L1450 176"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1450 560L1450 700"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 352L370 352L370 290L1240 290L1240 400L1300 400"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 400L438 400L438 423L460 423"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 450L420 450L420 661L460 661"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 500L402 500L402 899L460 899"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M340 550L384 550L384 1093L460 1093"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M760 1090L880 1090"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1030 1022L1030 912"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1300 830L1180 830"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 137L347 149"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M353 137L353 149"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M448 143L460 150M448 143L460 136"/><circle cx="443" cy="143" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M873 149L873 137"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M867 149L867 137"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M772 143L760 136M772 143L760 150"/><circle cx="777" cy="143" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1187 137L1187 149"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1193 137L1193 149"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1288 143L1300 150M1288 143L1300 136"/><circle cx="1283" cy="143" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M184 249L196 249"/><circle cx="190" cy="258" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M190 318L197 330M190 318L183 330"/><circle cx="190" cy="313" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1456 323L1444 323"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1456 317L1444 317"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1450 188L1443 176M1450 188L1457 176"/><circle cx="1450" cy="193" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1444 567L1456 567"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1444 573L1456 573"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1450 688L1457 700M1450 688L1443 700"/><circle cx="1450" cy="683" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 346L347 358"/><circle cx="356" cy="352" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1288 400L1300 407M1288 400L1300 393"/><circle cx="1283" cy="400" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 394L347 406"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M353 394L353 406"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M448 423L460 430M448 423L460 416"/><circle cx="443" cy="423" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 444L347 456"/><circle cx="356" cy="450" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M448 661L460 668M448 661L460 654"/><circle cx="443" cy="661" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 494L347 506"/><circle cx="356" cy="500" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M448 899L460 906M448 899L460 892"/><circle cx="443" cy="899" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M347 544L347 556"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M353 544L353 556"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M448 1093L460 1100M448 1093L460 1086"/><circle cx="443" cy="1093" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M767 1084L767 1096"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M773 1084L773 1096"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M868 1090L880 1097M868 1090L880 1083"/><circle cx="863" cy="1090" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1036 1015L1024 1015"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1036 1009L1024 1009"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1030 924L1023 912M1030 924L1037 912"/><circle cx="1030" cy="929" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M1293 836L1293 824"/><circle cx="1284" cy="830" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M1192 830L1180 823M1192 830L1180 837"/><circle cx="1197" cy="830" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/>
+<rect x="40" y="100" width="300" height="142" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/><path d="M40 132V106a6 6 0 0 1 6-6H334a6 6 0 0 1 6 6V132Z" fill="#1d4ed8"/><text x="52" y="121" font-size="15" font-weight="700" fill="#fff">roles</text>
+<rect x="41" y="132" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="147" font-size="10.5" font-weight="700" fill="#1d4ed8">PK</text><text x="92" y="148" font-size="13.5" fill="#0f172a" font-weight="600">role_id</text><text x="330" y="148" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<text x="50" y="169" font-size="10.5" font-weight="700" fill="#1d4ed8">UK</text><text x="92" y="170" font-size="13.5" fill="#0f172a">role_name</text><text x="330" y="170" font-size="12" text-anchor="end" fill="#64748b">citext</text>
+<rect x="41" y="176" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="191" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="192" font-size="13.5" fill="#0f172a">description</text><text x="330" y="192" font-size="12" text-anchor="end" fill="#64748b">text ?</text>
+<text x="50" y="213" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="214" font-size="13.5" fill="#0f172a">created_at</text><text x="330" y="214" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="41" y="220" width="298" height="20" fill="#eff6ff"/>
+<text x="50" y="235" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="236" font-size="13.5" fill="#0f172a">updated_at</text><text x="330" y="236" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="40" y="100" width="300" height="142" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="460" y="100" width="300" height="76" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/><path d="M460 132V106a6 6 0 0 1 6-6H754a6 6 0 0 1 6 6V132Z" fill="#1d4ed8"/><text x="472" y="121" font-size="15" font-weight="700" fill="#fff">role_permissions</text>
+<rect x="461" y="132" width="298" height="22" fill="#eff6ff"/>
+<text x="470" y="147" font-size="10.5" font-weight="700" fill="#1d4ed8">PK FK</text><text x="512" y="148" font-size="13.5" fill="#0f172a" font-weight="600">role_id</text><text x="750" y="148" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<text x="470" y="169" font-size="10.5" font-weight="700" fill="#1d4ed8">PK FK</text><text x="512" y="170" font-size="13.5" fill="#0f172a" font-weight="600">classification_id</text><text x="750" y="170" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<rect x="460" y="100" width="300" height="76" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="880" y="100" width="300" height="120" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/><path d="M880 132V106a6 6 0 0 1 6-6H1174a6 6 0 0 1 6 6V132Z" fill="#1d4ed8"/><text x="892" y="121" font-size="15" font-weight="700" fill="#fff">document_classifications</text>
+<rect x="881" y="132" width="298" height="22" fill="#eff6ff"/>
+<text x="890" y="147" font-size="10.5" font-weight="700" fill="#1d4ed8">PK</text><text x="932" y="148" font-size="13.5" fill="#0f172a" font-weight="600">classification_id</text><text x="1170" y="148" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<text x="890" y="169" font-size="10.5" font-weight="700" fill="#1d4ed8">UK</text><text x="932" y="170" font-size="13.5" fill="#0f172a">name</text><text x="1170" y="170" font-size="12" text-anchor="end" fill="#64748b">citext</text>
+<rect x="881" y="176" width="298" height="22" fill="#eff6ff"/>
+<text x="890" y="191" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="932" y="192" font-size="13.5" fill="#0f172a">description</text><text x="1170" y="192" font-size="12" text-anchor="end" fill="#64748b">text ?</text>
+<text x="890" y="213" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="932" y="214" font-size="13.5" fill="#0f172a">level</text><text x="1170" y="214" font-size="12" text-anchor="end" fill="#64748b">classification_level</text>
+<rect x="880" y="100" width="300" height="120" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="1300" y="100" width="300" height="76" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.5"/><path d="M1300 132V106a6 6 0 0 1 6-6H1594a6 6 0 0 1 6 6V132Z" fill="#15803d"/><text x="1312" y="121" font-size="15" font-weight="700" fill="#fff">document_classification_map</text>
+<rect x="1301" y="132" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="147" font-size="10.5" font-weight="700" fill="#15803d">PK FK</text><text x="1352" y="148" font-size="13.5" fill="#0f172a" font-weight="600">document_id</text><text x="1590" y="148" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="1310" y="169" font-size="10.5" font-weight="700" fill="#15803d">PK FK</text><text x="1352" y="170" font-size="13.5" fill="#0f172a" font-weight="600">classification_id</text><text x="1590" y="170" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<rect x="1300" y="100" width="300" height="76" rx="6" fill="none" stroke="#15803d" stroke-width="1.5"/>
+<rect x="40" y="330" width="300" height="318" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/><path d="M40 362V336a6 6 0 0 1 6-6H334a6 6 0 0 1 6 6V362Z" fill="#1d4ed8"/><text x="52" y="351" font-size="15" font-weight="700" fill="#fff">users</text>
+<rect x="41" y="362" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="377" font-size="10.5" font-weight="700" fill="#1d4ed8">PK</text><text x="92" y="378" font-size="13.5" fill="#0f172a" font-weight="600">user_id</text><text x="330" y="378" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="50" y="399" font-size="10.5" font-weight="700" fill="#1d4ed8">UK</text><text x="92" y="400" font-size="13.5" fill="#0f172a">username</text><text x="330" y="400" font-size="12" text-anchor="end" fill="#64748b">citext</text>
+<rect x="41" y="406" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="421" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="422" font-size="13.5" fill="#0f172a">password_hash</text><text x="330" y="422" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<text x="50" y="443" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="444" font-size="13.5" fill="#0f172a">full_name</text><text x="330" y="444" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="41" y="450" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="465" font-size="10.5" font-weight="700" fill="#1d4ed8">UK</text><text x="92" y="466" font-size="13.5" fill="#0f172a">email</text><text x="330" y="466" font-size="12" text-anchor="end" fill="#64748b">citext</text>
+<text x="50" y="487" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="488" font-size="13.5" fill="#0f172a">department</text><text x="330" y="488" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<rect x="41" y="494" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="509" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="510" font-size="13.5" fill="#0f172a">user_type</text><text x="330" y="510" font-size="12" text-anchor="end" fill="#64748b">user_type</text>
+<text x="50" y="531" font-size="10.5" font-weight="700" fill="#1d4ed8">FK</text><text x="92" y="532" font-size="13.5" fill="#0f172a">role_id</text><text x="330" y="532" font-size="12" text-anchor="end" fill="#64748b">int ?</text>
+<rect x="41" y="538" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="553" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="554" font-size="13.5" fill="#0f172a">is_active</text><text x="330" y="554" font-size="12" text-anchor="end" fill="#64748b">boolean</text>
+<text x="50" y="575" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="576" font-size="13.5" fill="#0f172a">last_login_at</text><text x="330" y="576" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<rect x="41" y="582" width="298" height="22" fill="#eff6ff"/>
+<text x="50" y="597" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="598" font-size="13.5" fill="#0f172a">created_at</text><text x="330" y="598" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<text x="50" y="619" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="620" font-size="13.5" fill="#0f172a">updated_at</text><text x="330" y="620" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="41" y="626" width="298" height="20" fill="#eff6ff"/>
+<text x="50" y="641" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="92" y="642" font-size="13.5" fill="#0f172a">deleted_at</text><text x="330" y="642" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<rect x="40" y="330" width="300" height="318" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="460" y="330" width="300" height="186" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/><path d="M460 362V336a6 6 0 0 1 6-6H754a6 6 0 0 1 6 6V362Z" fill="#1d4ed8"/><text x="472" y="351" font-size="15" font-weight="700" fill="#fff">user_sessions</text>
+<rect x="461" y="362" width="298" height="22" fill="#eff6ff"/>
+<text x="470" y="377" font-size="10.5" font-weight="700" fill="#1d4ed8">PK</text><text x="512" y="378" font-size="13.5" fill="#0f172a" font-weight="600">session_id</text><text x="750" y="378" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="470" y="399" font-size="10.5" font-weight="700" fill="#1d4ed8">FK</text><text x="512" y="400" font-size="13.5" fill="#0f172a">user_id</text><text x="750" y="400" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<rect x="461" y="406" width="298" height="22" fill="#eff6ff"/>
+<text x="470" y="421" font-size="10.5" font-weight="700" fill="#1d4ed8">UK</text><text x="512" y="422" font-size="13.5" fill="#0f172a">token_hash</text><text x="750" y="422" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<text x="470" y="443" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="512" y="444" font-size="13.5" fill="#0f172a">ip_address</text><text x="750" y="444" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<rect x="461" y="450" width="298" height="22" fill="#eff6ff"/>
+<text x="470" y="465" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="512" y="466" font-size="13.5" fill="#0f172a">created_at</text><text x="750" y="466" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<text x="470" y="487" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="512" y="488" font-size="13.5" fill="#0f172a">expires_at</text><text x="750" y="488" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="461" y="494" width="298" height="20" fill="#eff6ff"/>
+<text x="470" y="509" font-size="10.5" font-weight="700" fill="#1d4ed8"></text><text x="512" y="510" font-size="13.5" fill="#0f172a">revoked_at</text><text x="750" y="510" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<rect x="460" y="330" width="300" height="186" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="460" y="546" width="300" height="230" rx="6" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><path d="M460 578V552a6 6 0 0 1 6-6H754a6 6 0 0 1 6 6V578Z" fill="#6d28d9"/><text x="472" y="567" font-size="15" font-weight="700" fill="#fff">audit_logs</text>
+<rect x="461" y="578" width="298" height="22" fill="#f5f3ff"/>
+<text x="470" y="593" font-size="10.5" font-weight="700" fill="#6d28d9">PK</text><text x="512" y="594" font-size="13.5" fill="#0f172a" font-weight="600">log_id</text><text x="750" y="594" font-size="12" text-anchor="end" fill="#64748b">bigint</text>
+<text x="470" y="615" font-size="10.5" font-weight="700" fill="#6d28d9">FK</text><text x="512" y="616" font-size="13.5" fill="#0f172a">user_id</text><text x="750" y="616" font-size="12" text-anchor="end" fill="#64748b">uuid ?</text>
+<rect x="461" y="622" width="298" height="22" fill="#f5f3ff"/>
+<text x="470" y="637" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="638" font-size="13.5" fill="#0f172a">username_snapshot</text><text x="750" y="638" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<text x="470" y="659" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="660" font-size="13.5" fill="#0f172a">action</text><text x="750" y="660" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="461" y="666" width="298" height="22" fill="#f5f3ff"/>
+<text x="470" y="681" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="682" font-size="13.5" fill="#0f172a">detail</text><text x="750" y="682" font-size="12" text-anchor="end" fill="#64748b">text ?</text>
+<text x="470" y="703" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="704" font-size="13.5" fill="#0f172a">documents</text><text x="750" y="704" font-size="12" text-anchor="end" fill="#64748b">jsonb ?</text>
+<rect x="461" y="710" width="298" height="22" fill="#f5f3ff"/>
+<text x="470" y="725" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="726" font-size="13.5" fill="#0f172a">ip_address</text><text x="750" y="726" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<text x="470" y="747" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="748" font-size="13.5" fill="#0f172a">status</text><text x="750" y="748" font-size="12" text-anchor="end" fill="#64748b">audit_status</text>
+<rect x="461" y="754" width="298" height="20" fill="#f5f3ff"/>
+<text x="470" y="769" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="512" y="770" font-size="13.5" fill="#0f172a">created_at</text><text x="750" y="770" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="460" y="546" width="300" height="230" rx="6" fill="none" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="460" y="806" width="300" height="186" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.5"/><path d="M460 838V812a6 6 0 0 1 6-6H754a6 6 0 0 1 6 6V838Z" fill="#15803d"/><text x="472" y="827" font-size="15" font-weight="700" fill="#fff">index_jobs</text>
+<rect x="461" y="838" width="298" height="22" fill="#f0fdf4"/>
+<text x="470" y="853" font-size="10.5" font-weight="700" fill="#15803d">PK</text><text x="512" y="854" font-size="13.5" fill="#0f172a" font-weight="600">job_id</text><text x="750" y="854" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="470" y="875" font-size="10.5" font-weight="700" fill="#15803d">FK</text><text x="512" y="876" font-size="13.5" fill="#0f172a">triggered_by</text><text x="750" y="876" font-size="12" text-anchor="end" fill="#64748b">uuid ?</text>
+<rect x="461" y="882" width="298" height="22" fill="#f0fdf4"/>
+<text x="470" y="897" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="512" y="898" font-size="13.5" fill="#0f172a">status</text><text x="750" y="898" font-size="12" text-anchor="end" fill="#64748b">job_status</text>
+<text x="470" y="919" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="512" y="920" font-size="13.5" fill="#0f172a">documents_processed</text><text x="750" y="920" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<rect x="461" y="926" width="298" height="22" fill="#f0fdf4"/>
+<text x="470" y="941" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="512" y="942" font-size="13.5" fill="#0f172a">error_message</text><text x="750" y="942" font-size="12" text-anchor="end" fill="#64748b">text ?</text>
+<text x="470" y="963" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="512" y="964" font-size="13.5" fill="#0f172a">started_at</text><text x="750" y="964" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="461" y="970" width="298" height="20" fill="#f0fdf4"/>
+<text x="470" y="985" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="512" y="986" font-size="13.5" fill="#0f172a">finished_at</text><text x="750" y="986" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<rect x="460" y="806" width="300" height="186" rx="6" fill="none" stroke="#15803d" stroke-width="1.5"/>
+<rect x="460" y="1022" width="300" height="142" rx="6" fill="#fff" stroke="#b45309" stroke-width="1.5"/><path d="M460 1054V1028a6 6 0 0 1 6-6H754a6 6 0 0 1 6 6V1054Z" fill="#b45309"/><text x="472" y="1043" font-size="15" font-weight="700" fill="#fff">chat_history</text>
+<rect x="461" y="1054" width="298" height="22" fill="#fffbeb"/>
+<text x="470" y="1069" font-size="10.5" font-weight="700" fill="#b45309">PK</text><text x="512" y="1070" font-size="13.5" fill="#0f172a" font-weight="600">history_id</text><text x="750" y="1070" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="470" y="1091" font-size="10.5" font-weight="700" fill="#b45309">FK</text><text x="512" y="1092" font-size="13.5" fill="#0f172a">user_id</text><text x="750" y="1092" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<rect x="461" y="1098" width="298" height="22" fill="#fffbeb"/>
+<text x="470" y="1113" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="512" y="1114" font-size="13.5" fill="#0f172a">title</text><text x="750" y="1114" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<text x="470" y="1135" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="512" y="1136" font-size="13.5" fill="#0f172a">created_at</text><text x="750" y="1136" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="461" y="1142" width="298" height="20" fill="#fffbeb"/>
+<text x="470" y="1157" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="512" y="1158" font-size="13.5" fill="#0f172a">updated_at</text><text x="750" y="1158" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="460" y="1022" width="300" height="142" rx="6" fill="none" stroke="#b45309" stroke-width="1.5"/>
+<rect x="880" y="770" width="300" height="142" rx="6" fill="#fff" stroke="#b45309" stroke-width="1.5"/><path d="M880 802V776a6 6 0 0 1 6-6H1174a6 6 0 0 1 6 6V802Z" fill="#b45309"/><text x="892" y="791" font-size="15" font-weight="700" fill="#fff">message_sources</text>
+<rect x="881" y="802" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="817" font-size="10.5" font-weight="700" fill="#b45309">PK</text><text x="932" y="818" font-size="13.5" fill="#0f172a" font-weight="600">source_id</text><text x="1170" y="818" font-size="12" text-anchor="end" fill="#64748b">bigint</text>
+<text x="890" y="839" font-size="10.5" font-weight="700" fill="#b45309">FK</text><text x="932" y="840" font-size="13.5" fill="#0f172a">message_id</text><text x="1170" y="840" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<rect x="881" y="846" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="861" font-size="10.5" font-weight="700" fill="#b45309">FK</text><text x="932" y="862" font-size="13.5" fill="#0f172a">chunk_id</text><text x="1170" y="862" font-size="12" text-anchor="end" fill="#64748b">uuid ?</text>
+<text x="890" y="883" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="884" font-size="13.5" fill="#0f172a">document_name</text><text x="1170" y="884" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="881" y="890" width="298" height="20" fill="#fffbeb"/>
+<text x="890" y="905" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="906" font-size="13.5" fill="#0f172a">similarity_score</text><text x="1170" y="906" font-size="12" text-anchor="end" fill="#64748b">numeric ?</text>
+<rect x="880" y="770" width="300" height="142" rx="6" fill="none" stroke="#b45309" stroke-width="1.5"/>
+<rect x="880" y="1022" width="300" height="208" rx="6" fill="#fff" stroke="#b45309" stroke-width="1.5"/><path d="M880 1054V1028a6 6 0 0 1 6-6H1174a6 6 0 0 1 6 6V1054Z" fill="#b45309"/><text x="892" y="1043" font-size="15" font-weight="700" fill="#fff">chat_messages</text>
+<rect x="881" y="1054" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="1069" font-size="10.5" font-weight="700" fill="#b45309">PK</text><text x="932" y="1070" font-size="13.5" fill="#0f172a" font-weight="600">message_id</text><text x="1170" y="1070" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="890" y="1091" font-size="10.5" font-weight="700" fill="#b45309">FK</text><text x="932" y="1092" font-size="13.5" fill="#0f172a">history_id</text><text x="1170" y="1092" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<rect x="881" y="1098" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="1113" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1114" font-size="13.5" fill="#0f172a">question_text</text><text x="1170" y="1114" font-size="12" text-anchor="end" fill="#64748b">text</text>
+<text x="890" y="1135" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1136" font-size="13.5" fill="#0f172a">answer_text</text><text x="1170" y="1136" font-size="12" text-anchor="end" fill="#64748b">text ?</text>
+<rect x="881" y="1142" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="1157" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1158" font-size="13.5" fill="#0f172a">response_time_ms</text><text x="1170" y="1158" font-size="12" text-anchor="end" fill="#64748b">int ?</text>
+<text x="890" y="1179" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1180" font-size="13.5" fill="#0f172a">feedback_rating</text><text x="1170" y="1180" font-size="12" text-anchor="end" fill="#64748b">feedback_rating ?</text>
+<rect x="881" y="1186" width="298" height="22" fill="#fffbeb"/>
+<text x="890" y="1201" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1202" font-size="13.5" fill="#0f172a">feedback_timestamp</text><text x="1170" y="1202" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<text x="890" y="1223" font-size="10.5" font-weight="700" fill="#b45309"></text><text x="932" y="1224" font-size="13.5" fill="#0f172a">created_at</text><text x="1170" y="1224" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="880" y="1022" width="300" height="208" rx="6" fill="none" stroke="#b45309" stroke-width="1.5"/>
+<rect x="1300" y="330" width="300" height="230" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.5"/><path d="M1300 362V336a6 6 0 0 1 6-6H1594a6 6 0 0 1 6 6V362Z" fill="#15803d"/><text x="1312" y="351" font-size="15" font-weight="700" fill="#fff">documents</text>
+<rect x="1301" y="362" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="377" font-size="10.5" font-weight="700" fill="#15803d">PK</text><text x="1352" y="378" font-size="13.5" fill="#0f172a" font-weight="600">document_id</text><text x="1590" y="378" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="1310" y="399" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="400" font-size="13.5" fill="#0f172a">file_name</text><text x="1590" y="400" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="1301" y="406" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="421" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="422" font-size="13.5" fill="#0f172a">file_type</text><text x="1590" y="422" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<text x="1310" y="443" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="444" font-size="13.5" fill="#0f172a">file_size_bytes</text><text x="1590" y="444" font-size="12" text-anchor="end" fill="#64748b">bigint</text>
+<rect x="1301" y="450" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="465" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="466" font-size="13.5" fill="#0f172a">storage_path</text><text x="1590" y="466" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<text x="1310" y="487" font-size="10.5" font-weight="700" fill="#15803d">FK</text><text x="1352" y="488" font-size="13.5" fill="#0f172a">uploaded_by</text><text x="1590" y="488" font-size="12" text-anchor="end" fill="#64748b">uuid ?</text>
+<rect x="1301" y="494" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="509" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="510" font-size="13.5" fill="#0f172a">index_status</text><text x="1590" y="510" font-size="12" text-anchor="end" fill="#64748b">index_status</text>
+<text x="1310" y="531" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="532" font-size="13.5" fill="#0f172a">indexed_at</text><text x="1590" y="532" font-size="12" text-anchor="end" fill="#64748b">timestamptz ?</text>
+<rect x="1301" y="538" width="298" height="20" fill="#f0fdf4"/>
+<text x="1310" y="553" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="554" font-size="13.5" fill="#0f172a">uploaded_at</text><text x="1590" y="554" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="1300" y="330" width="300" height="230" rx="6" fill="none" stroke="#15803d" stroke-width="1.5"/>
+<rect x="1300" y="700" width="300" height="186" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.5"/><path d="M1300 732V706a6 6 0 0 1 6-6H1594a6 6 0 0 1 6 6V732Z" fill="#15803d"/><text x="1312" y="721" font-size="15" font-weight="700" fill="#fff">document_chunks</text>
+<rect x="1301" y="732" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="747" font-size="10.5" font-weight="700" fill="#15803d">PK</text><text x="1352" y="748" font-size="13.5" fill="#0f172a" font-weight="600">chunk_id</text><text x="1590" y="748" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<text x="1310" y="769" font-size="10.5" font-weight="700" fill="#15803d">FK</text><text x="1352" y="770" font-size="13.5" fill="#0f172a">document_id</text><text x="1590" y="770" font-size="12" text-anchor="end" fill="#64748b">uuid</text>
+<rect x="1301" y="776" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="791" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="792" font-size="13.5" fill="#0f172a">chunk_index</text><text x="1590" y="792" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<text x="1310" y="813" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="814" font-size="13.5" fill="#0f172a">chunk_text</text><text x="1590" y="814" font-size="12" text-anchor="end" fill="#64748b">text</text>
+<rect x="1301" y="820" width="298" height="22" fill="#f0fdf4"/>
+<text x="1310" y="835" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="836" font-size="13.5" fill="#0f172a">token_count</text><text x="1590" y="836" font-size="12" text-anchor="end" fill="#64748b">int ?</text>
+<text x="1310" y="857" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="858" font-size="13.5" fill="#0f172a">embedding</text><text x="1590" y="858" font-size="12" text-anchor="end" fill="#64748b">vector(768) ?</text>
+<rect x="1301" y="864" width="298" height="20" fill="#f0fdf4"/>
+<text x="1310" y="879" font-size="10.5" font-weight="700" fill="#15803d"></text><text x="1352" y="880" font-size="13.5" fill="#0f172a">embedding_model</text><text x="1590" y="880" font-size="12" text-anchor="end" fill="#64748b">varchar ?</text>
+<rect x="1300" y="700" width="300" height="186" rx="6" fill="none" stroke="#15803d" stroke-width="1.5"/>
+<rect x="40" y="946" width="300" height="208" rx="6" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><path d="M40 978V952a6 6 0 0 1 6-6H334a6 6 0 0 1 6 6V978Z" fill="#6d28d9"/><text x="52" y="967" font-size="15" font-weight="700" fill="#fff">system_metrics</text>
+<rect x="41" y="978" width="298" height="22" fill="#f5f3ff"/>
+<text x="50" y="993" font-size="10.5" font-weight="700" fill="#6d28d9">PK</text><text x="92" y="994" font-size="13.5" fill="#0f172a" font-weight="600">metric_id</text><text x="330" y="994" font-size="12" text-anchor="end" fill="#64748b">bigint</text>
+<text x="50" y="1015" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1016" font-size="13.5" fill="#0f172a">recorded_at</text><text x="330" y="1016" font-size="12" text-anchor="end" fill="#64748b">timestamptz</text>
+<rect x="41" y="1022" width="298" height="22" fill="#f5f3ff"/>
+<text x="50" y="1037" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1038" font-size="13.5" fill="#0f172a">active_users</text><text x="330" y="1038" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<text x="50" y="1059" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1060" font-size="13.5" fill="#0f172a">database_status</text><text x="330" y="1060" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="41" y="1066" width="298" height="22" fill="#f5f3ff"/>
+<text x="50" y="1081" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1082" font-size="13.5" fill="#0f172a">vector_db_status</text><text x="330" y="1082" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<text x="50" y="1103" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1104" font-size="13.5" fill="#0f172a">llm_status</text><text x="330" y="1104" font-size="12" text-anchor="end" fill="#64748b">varchar</text>
+<rect x="41" y="1110" width="298" height="22" fill="#f5f3ff"/>
+<text x="50" y="1125" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1126" font-size="13.5" fill="#0f172a">avg_response_ms</text><text x="330" y="1126" font-size="12" text-anchor="end" fill="#64748b">int ?</text>
+<text x="50" y="1147" font-size="10.5" font-weight="700" fill="#6d28d9"></text><text x="92" y="1148" font-size="13.5" fill="#0f172a">documents_indexed</text><text x="330" y="1148" font-size="12" text-anchor="end" fill="#64748b">int</text>
+<rect x="40" y="946" width="300" height="208" rx="6" fill="none" stroke="#6d28d9" stroke-width="1.5"/>
+<text x="880" y="72" font-size="13" fill="#475569">PK kunci utama, FK kunci asing, UK unik, ? boleh NULL</text>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M40 1200h44"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M47 1194L47 1206"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M53 1194L53 1206"/><text x="96" y="1204" font-size="13" fill="#475569">Induk: tepat satu</text>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M40 1226h44"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M47 1220L47 1232"/><circle cx="56" cy="1226" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><text x="96" y="1230" font-size="13" fill="#475569">Induk: nol atau satu</text>
+<path stroke="#475569" stroke-width="1.6" fill="none" d="M40 1252h44"/><path stroke="#475569" stroke-width="1.6" fill="none" d="M52 1252L40 1245M52 1252L40 1259"/><circle cx="57" cy="1252" r="4.5" stroke="#475569" stroke-width="1.6" fill="#fff"/><text x="96" y="1256" font-size="13" fill="#475569">Anak: nol atau banyak</text>
+</svg>
