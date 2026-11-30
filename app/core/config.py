@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -19,7 +19,15 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
     postgres_db: str = "chatbot"
 
+    jwt_secret: SecretStr = Field(min_length=32)
+    session_minutes: int = Field(default=60, gt=0)
+    app_origins: list[str] = []
+
     seed_password: SecretStr | None = None
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
 
     @property
     def database_url(self) -> URL:

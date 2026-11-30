@@ -8,6 +8,7 @@ import bcrypt
 PASSWORD_REGEX = re.compile(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9@$!%*#?&]{8,}")
 # bcrypt hanya memproses 72 byte pertama dari password.
 MAX_PASSWORD_BYTES = 72
+BCRYPT_ROUNDS = 12
 
 
 def is_valid_password(password: str) -> bool:
@@ -18,7 +19,7 @@ def is_valid_password(password: str) -> bool:
 
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(BCRYPT_ROUNDS)).decode()
 
 
 def verify_password(password: str, password_hash: str) -> bool:
@@ -26,3 +27,7 @@ def verify_password(password: str, password_hash: str) -> bool:
     if len(raw) > MAX_PASSWORD_BYTES:
         return False
     return bcrypt.checkpw(raw, password_hash.encode())
+
+
+# Dipakai saat username tidak ditemukan agar lama respons tetap serupa.
+DUMMY_PASSWORD_HASH = hash_password("tidak-dipakai")

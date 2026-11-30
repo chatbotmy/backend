@@ -10,12 +10,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import Session
 
+from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
 from app.seed import seed
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
+
+
+@pytest.fixture(autouse=True)
+def fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
 
 
 @pytest.fixture(scope="session")
@@ -65,3 +71,13 @@ def client(db: Session) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def login(seeded: Session, client: TestClient):
+    """Login lewat API. Cookie tersimpan di client."""
+
+    def _login(username: str, password: str = TEST_PASSWORD):
+        return client.post("/api/login", json={"username": username, "password": password})
+
+    return _login
