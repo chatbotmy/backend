@@ -1,15 +1,17 @@
 """Bentuk request dan response administrasi, mengikuti store admin di frontend."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field
 
-from app.models import ClassificationLevel, DocumentClassification, Role
+from app.models import ClassificationLevel, DocumentClassification, Role, User
 from app.schemas.auth import CamelModel
 from app.schemas.common import ClassificationIds, Description, initials, one_line
 
 Level = Literal["Low", "Medium", "High", "Critical"]
+Status = Literal["Aktif", "Nonaktif"]
 
 
 class ClassificationItem(CamelModel):
@@ -87,3 +89,38 @@ class RoleRequest(CamelModel):
     name: Annotated[str, AfterValidator(one_line), Field(min_length=1, max_length=100)]
     description: Description = None
     classification_ids: ClassificationIds
+
+
+class EmployeeResponse(CamelModel):
+    user_id: uuid.UUID
+    name: str
+    username: str
+    email: str
+    role_id: int
+    role: str
+    department: str | None
+    status: Status
+    join_date: datetime
+    last_login_at: datetime | None
+    initial: str
+
+    @classmethod
+    def from_user(cls, user: User) -> "EmployeeResponse":
+        return cls(
+            user_id=user.user_id,
+            name=user.full_name,
+            username=user.username,
+            email=user.email,
+            role_id=user.role_id,
+            role=user.role.role_name,
+            department=user.department,
+            status="Aktif" if user.is_active else "Nonaktif",
+            join_date=user.created_at,
+            last_login_at=user.last_login_at,
+            initial=initials(user.full_name),
+        )
+
+
+class EmployeeListResponse(CamelModel):
+    items: list[EmployeeResponse]
+    total: int
