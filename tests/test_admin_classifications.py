@@ -1,8 +1,9 @@
 """Klasifikasi dokumen."""
 
-from sqlalchemy import select
+import pytest
+from sqlalchemy import func, select
 
-from app.models import Document, DocumentClassification
+from app.models import Document, DocumentClassification, Role
 
 URL = "/api/admin/classifications"
 
@@ -46,3 +47,63 @@ def test_daftar_dengan_jumlah_dokumen(admin, seeded):
         "description": "Dokumen rahasia tingkat tinggi",
         "documentCount": 1,
     }
+
+
+def test_tambah(admin, seeded, audit):
+    body = {"name": "  Riset​   Produk ", "level": "Critical", "description": " satu\ndua "}
+    response = admin.post(URL, json=body)
+    assert response.status_code == 201
+    row = get_row(seeded, "Riset Produk")
+    assert response.json() == {
+        "classificationId": row.classification_id,
+        "name": "Riset Produk",
+        "level": "Critical",
+        "description": "satu\ndua",
+        "documentCount": 0,
+    }
+    assert row.level == "CRITICAL"
+    log = audit("CLASSIFICATION_CREATED")
+    assert "Riset Produk" in log.detail
+    assert "CRITICAL" in log.detail
+
+
+def test_tambah_dengan_nilai_bawaan(admin):
+    body = admin.post(URL, json={"name": "x" * 50, "description": "  "}).json()
+    assert body["level"] == "Medium"
+    assert body["description"] is None
+
+
+def test_klasifikasi_baru_tidak_memberi_akses_ke_peran(admin, seeded):
+    before = seeded.scalar(select(func.count()).select_from(Role.permissions.property.secondary))
+    admin.post(URL, json={"name": "Baru"})
+    after = seeded.scalar(select(func.count()).select_from(Role.permissions.property.secondary))
+    assert after == before
+
+
+@pytest.mark.parametrize("name", ["Finance", "FINANCE", " finance "])
+def test_nama_ganda_ditolak(admin, seeded, name):
+    response = admin.post(URL, json={"name": name})
+    assert response.status_code == 409
+    assert response.json()["fields"] == ["name"]
+    assert seeded.scalar(select(func.count()).select_from(DocumentClassification)) == 7
+    assert admin.post(URL, json={"name": "Lain"}).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({}, "name"),
+        ({"name": ""}, "name"),
+        ({"name": " ​\x00 "}, "name"),
+        ({"name": "x" * 51}, "name"),
+        ({"name": 1}, "name"),
+        ({"name": "A", "level": "Rahasia"}, "level"),
+        ({"name": "A", "level": "CRITICAL"}, "level"),
+        ({"name": "A", "description": "x" * 501}, "description"),
+    ],
+)
+def test_input_tidak_valid(admin, seeded, body, field):
+    response = admin.post(URL, json=body)
+    assert response.status_code == 422
+    assert response.json()["fields"] == [field]
+    assert seeded.scalar(select(func.count()).select_from(DocumentClassification)) == 7

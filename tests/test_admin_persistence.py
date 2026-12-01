@@ -30,3 +30,7 @@ def names(client, path):
 
 def test_klasifikasi(real_admin, logged):
     assert len(names(real_admin, "classifications")) == 7
+    response = real_admin.post("/api/admin/classifications", json={"name": "Baru"})
+    assert response.status_code == 201
+    assert "Baru" in names(real_admin, "classifications")
+    assert logged("CLASSIFICATION_CREATED") == 1

@@ -1,9 +1,12 @@
 """Bentuk request dan response administrasi, mengikuti store admin di frontend."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from app.models import DocumentClassification
+from pydantic import AfterValidator, Field
+
+from app.models import ClassificationLevel, DocumentClassification
 from app.schemas.auth import CamelModel
+from app.schemas.common import Description, one_line
 
 Level = Literal["Low", "Medium", "High", "Critical"]
 
@@ -34,3 +37,12 @@ class ClassificationResponse(ClassificationItem):
             description=row.description,
             document_count=document_count,
         )
+
+
+class ClassificationRequest(CamelModel):
+    name: Annotated[str, AfterValidator(one_line), Field(min_length=1, max_length=50)]
+    description: Description = None
+    level: Level = "Medium"
+
+    def get_level(self) -> ClassificationLevel:
+        return ClassificationLevel(self.level.upper())
