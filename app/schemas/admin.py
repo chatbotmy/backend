@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, SecretStr
 
 from app.core.security import is_valid_password
-from app.models import ClassificationLevel, DocumentClassification, Role, User
+from app.models import ClassificationLevel, Document, DocumentClassification, Role, User
 from app.schemas.auth import CamelModel
 from app.schemas.common import BodyId, ClassificationIds, Description, initials, one_line
 
@@ -165,3 +165,32 @@ class EmployeeCreateRequest(EmployeeFields):
 
 class EmployeeUpdateRequest(EmployeeFields):
     status: Status
+
+
+class DocumentResponse(CamelModel):
+    document_id: uuid.UUID
+    name: str
+    type: str
+    size_bytes: int
+    classifications: list[ClassificationItem]
+    index_status: str
+    indexed_at: datetime | None
+    uploaded_at: datetime
+
+    @classmethod
+    def from_document(cls, document: Document) -> "DocumentResponse":
+        return cls(
+            document_id=document.document_id,
+            name=document.file_name,
+            type=document.file_type,
+            size_bytes=document.file_size_bytes,
+            classifications=ClassificationItem.from_rows(document.classifications),
+            index_status=document.index_status,
+            indexed_at=document.indexed_at,
+            uploaded_at=document.uploaded_at,
+        )
+
+
+class DocumentListResponse(CamelModel):
+    items: list[DocumentResponse]
+    total: int

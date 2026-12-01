@@ -77,6 +77,10 @@ def test_karyawan(real_admin, logged):
     assert logged("USER_DELETED") == 1
 
 
+def test_dokumen(real_admin, logged):
+    assert names(real_admin, "documents") == set()
+
+
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):
     with Session(real_engine) as writer, Session(real_engine) as other:
         row_id = writer.scalar(select(DocumentClassification.classification_id).limit(1))
