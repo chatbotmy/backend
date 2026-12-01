@@ -163,3 +163,14 @@ def on_update_document(
     result = DocumentResponse.from_document(document)
     db.commit()
     return result
+
+
+@router.delete(
+    "/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": MessageResponse}},
+)
+def on_delete_document(
+    document_id: uuid.UUID, db: DbSession, current: Admin, ip_address: ClientIp
+) -> None:
+    document_service.delete_document(db, current, document_id, ip_address)

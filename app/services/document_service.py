@@ -125,3 +125,22 @@ def update_classifications(
         documents=[document.file_name],
     )
     return document
+
+
+def delete_document(
+    db: Session, current: CurrentUser, document_id: uuid.UUID, ip_address: str
+) -> None:
+    """Baris dihapus dan di-commit lebih dulu, agar tidak ada baris tanpa berkas."""
+    document = _lock_document(db, document_id)
+    audit_service.record(
+        db,
+        AuditAction.DOCUMENT_DELETED,
+        AuditStatus.BERHASIL,
+        detail=f"Dokumen {document_id}",
+        ip_address=ip_address,
+        user=current.user,
+        documents=[document.file_name],
+    )
+    db.delete(document)
+    db.commit()
+    document_storage.remove(document_id)

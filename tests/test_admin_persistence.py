@@ -95,6 +95,9 @@ def test_dokumen(real_admin, logged):
     (item,) = real_admin.get("/api/admin/documents").json()["items"]
     assert [c["classificationId"] for c in item["classifications"]] == ids[1:3]
     assert logged("DOCUMENT_UPDATED") == 1
+    real_admin.delete(url)
+    assert names(real_admin, "documents") == set()
+    assert logged("DOCUMENT_DELETED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

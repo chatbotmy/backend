@@ -10,10 +10,12 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
-from app.models import AuditLog, Document, DocumentClassification, User
+from app.main import app
+from app.models import AuditLog, Document, DocumentChunk, DocumentClassification, User
 from app.services import document_storage, file_type
 from app.services.access_policy import accessible_document_ids
 
@@ -474,3 +476,57 @@ def test_ubah_yang_tidak_ada(admin, seeded):
     ids = get_ids(seeded, "HR")
     assert put(admin, uuid.uuid4(), ids).status_code == 404
     assert put(admin, "bukan-uuid", ids).status_code == 422
+
+
+def test_hapus_dokumen_beserta_berkas_dan_potongan(admin, seeded, storage, audit):
+    removed = upload(admin, seeded, "hapus.pdf").json()["documentId"]
+    kept = upload(admin, seeded, "simpan.pdf").json()["documentId"]
+    seeded.add(DocumentChunk(document_id=uuid.UUID(removed), chunk_index=0, chunk_text="isi"))
+    seeded.flush()
+    assert admin.delete(f"{URL}/{removed}").status_code == 204
+    assert files(storage) == [kept]
+    assert [item["documentId"] for item in admin.get(URL).json()["items"]] == [kept]
+    assert seeded.scalar(select(func.count()).select_from(DocumentChunk)) == 0
+    assert admin.get(f"{URL}/{removed}/file").status_code == 404
+    assert admin.delete(f"{URL}/{removed}").status_code == 404
+    log = audit("DOCUMENT_DELETED")
+    assert log.documents == ["hapus.pdf"]
+    assert removed in log.detail
+
+
+def test_hapus_tetap_berhasil_jika_berkas_sudah_hilang(admin, seeded, storage, caplog):
+    document_id = upload(admin, seeded).json()["documentId"]
+    (storage / document_id).unlink()
+    assert admin.delete(f"{URL}/{document_id}").status_code == 204
+    assert document_id not in "".join(
+        r.getMessage() for r in caplog.records if r.levelname == "ERROR"
+    )
+    assert count_documents(seeded) == 0
+
+
+def test_hapus_tetap_berhasil_jika_disk_bermasalah(admin, seeded, monkeypatch, caplog):
+    document_id = upload(admin, seeded).json()["documentId"]
+
+    def fail(*args, **kwargs):
+        raise OSError(errno.EIO, "rusak")
+
+    monkeypatch.setattr("pathlib.Path.unlink", fail)
+    assert admin.delete(f"{URL}/{document_id}").status_code == 204
+    assert count_documents(seeded) == 0
+    assert document_id in caplog.text
+
+
+def test_berkas_dipertahankan_jika_database_gagal(admin, seeded, storage, monkeypatch):
+    document_id = upload(admin, seeded).json()["documentId"]
+
+    def fail(*args, **kwargs):
+        raise RuntimeError
+
+    monkeypatch.setattr("app.services.audit_service.record", fail)
+    quiet = TestClient(app, cookies=dict(admin.cookies), raise_server_exceptions=False)
+    assert quiet.delete(f"{URL}/{document_id}").status_code == 500
+    assert files(storage) == [document_id]
+
+
+def test_hapus_yang_tidak_ada(admin):
+    assert admin.delete(f"{URL}/{uuid.uuid4()}").status_code == 404
