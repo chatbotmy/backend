@@ -133,3 +133,18 @@ def update_employee(
         user=current.user,
     )
     return user
+
+
+def delete_employee(db: Session, current: CurrentUser, user_id: uuid.UUID, ip_address: str) -> None:
+    user = _lock_employee(db, user_id)
+    user.is_active = False
+    user.deleted_at = func.clock_timestamp()
+    auth_service.revoke_all_sessions(db, user_id)
+    audit_service.record(
+        db,
+        AuditAction.USER_DELETED,
+        AuditStatus.BERHASIL,
+        detail=f"Akun {user.username}",
+        ip_address=ip_address,
+        user=current.user,
+    )

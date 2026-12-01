@@ -72,3 +72,13 @@ def on_update_user(
     result = EmployeeResponse.from_user(user)
     db.commit()
     return result
+
+
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": MessageResponse}},
+)
+def on_delete_user(user_id: uuid.UUID, db: DbSession, current: Admin, ip_address: ClientIp) -> None:
+    user_service.delete_employee(db, current, user_id, ip_address)
+    db.commit()

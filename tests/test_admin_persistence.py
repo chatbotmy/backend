@@ -72,6 +72,9 @@ def test_karyawan(real_admin, logged):
     real_admin.put(f"/api/admin/users/{body['userId']}", json=update)
     assert "Ubah" in names(real_admin, "users")
     assert logged("USER_UPDATED") == 1
+    real_admin.delete(f"/api/admin/users/{body['userId']}")
+    assert "Ubah" not in names(real_admin, "users")
+    assert logged("USER_DELETED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

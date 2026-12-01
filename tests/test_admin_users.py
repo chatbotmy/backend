@@ -8,7 +8,8 @@ from sqlalchemy import func, select, update
 
 from app.core.security import verify_password
 from app.main import app
-from app.models import AuditLog, Role, User, UserSession
+from app.models import AuditLog, AuditStatus, Role, User, UserSession
+from tests.conftest import TEST_PASSWORD
 
 URL = "/api/admin/users"
 EMPLOYEES = [
@@ -389,3 +390,48 @@ def test_ubah_yang_tidak_ada_atau_terhapus(admin, seeded):
     assert admin.put(f"{URL}/bukan-uuid", json=body).status_code == 422
     seeded.execute(update(User).where(User.username == "maya_hr").values(deleted_at=func.now()))
     assert put(admin, get_user(seeded, "maya_hr"), body).status_code == 404
+
+
+def delete_user(client, user):
+    return client.delete(f"{URL}/{user.user_id}")
+
+
+def test_hapus_langsung_mengeluarkan_pengguna(admin, seeded, employee_client, login, audit):
+    user = get_user(seeded)
+    assert delete_user(admin, user).status_code == 204
+    assert employee_client.get("/api/me").status_code == 401
+    assert active_sessions(seeded) == 0
+    user = get_user(seeded)
+    assert user.deleted_at is not None
+    assert not user.is_active
+    assert "Ahmad Rizki" not in found(admin)
+    assert len(found(admin)) == 5
+    assert audit("USER_DELETED").detail == "Akun karyawan_user"
+    assert login("karyawan_user", TEST_PASSWORD).status_code == 401
+
+
+def test_hapus_dua_kali(admin, seeded):
+    user = get_user(seeded)
+    delete_user(admin, user)
+    assert delete_user(admin, user).status_code == 404
+
+
+def test_jejak_audit_bertahan_setelah_akun_dihapus(admin, seeded, employee_client):
+    user = get_user(seeded)
+    delete_user(admin, user)
+    logs = seeded.scalars(
+        select(AuditLog).where(
+            AuditLog.user_id == user.user_id, AuditLog.status == AuditStatus.BERHASIL
+        )
+    ).all()
+    assert [log.action for log in logs] == ["LOGIN_ATTEMPT"]
+
+
+@pytest.mark.parametrize("username", ["super_admin", "auditor_int"])
+def test_admin_dan_auditor_tidak_bisa_dihapus(admin, seeded, username):
+    assert delete_user(admin, get_user(seeded, username)).status_code == 404
+    assert get_user(seeded, username).deleted_at is None
+
+
+def test_hapus_yang_tidak_ada(admin):
+    assert admin.delete(f"{URL}/{uuid.uuid4()}").status_code == 404
