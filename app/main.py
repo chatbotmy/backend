@@ -7,6 +7,7 @@ from app.controllers import (
     chat_controller,
     classification_controller,
     health_controller,
+    role_controller,
 )
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.errors import register_error_handlers
@@ -26,6 +27,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_controller.router, prefix="/api")
     app.include_router(chat_controller.router, prefix="/api")
     app.include_router(classification_controller.router, prefix="/api")
+    app.include_router(role_controller.router, prefix="/api")
     return app
 
 

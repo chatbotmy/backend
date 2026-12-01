@@ -38,3 +38,7 @@ def test_klasifikasi(real_admin, logged):
     real_admin.delete(f"/api/admin/classifications/{body['classificationId']}")
     assert "Baru" not in names(real_admin, "classifications")
     assert logged("CLASSIFICATION_DELETED") == 1
+
+
+def test_peran(real_admin, logged):
+    assert len(names(real_admin, "roles")) == 6

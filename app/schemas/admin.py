@@ -1,12 +1,13 @@
 """Bentuk request dan response administrasi, mengikuti store admin di frontend."""
 
+import uuid
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field
 
-from app.models import ClassificationLevel, DocumentClassification
+from app.models import ClassificationLevel, DocumentClassification, Role
 from app.schemas.auth import CamelModel
-from app.schemas.common import Description, one_line
+from app.schemas.common import Description, initials, one_line
 
 Level = Literal["Low", "Medium", "High", "Critical"]
 
@@ -46,3 +47,37 @@ class ClassificationRequest(CamelModel):
 
     def get_level(self) -> ClassificationLevel:
         return ClassificationLevel(self.level.upper())
+
+
+class RoleMember(CamelModel):
+    user_id: uuid.UUID
+    name: str
+    email: str
+    initial: str
+
+
+class RoleResponse(CamelModel):
+    role_id: int
+    name: str
+    description: str | None
+    permissions: list[ClassificationItem]
+    members: list[RoleMember]
+
+    @classmethod
+    def from_role(cls, role: Role) -> "RoleResponse":
+        members = [user for user in role.users if user.deleted_at is None]
+        return cls(
+            role_id=role.role_id,
+            name=role.role_name,
+            description=role.description,
+            permissions=ClassificationItem.from_rows(role.permissions),
+            members=[
+                RoleMember(
+                    user_id=user.user_id,
+                    name=user.full_name,
+                    email=user.email,
+                    initial=initials(user.full_name),
+                )
+                for user in sorted(members, key=lambda user: user.full_name.lower())
+            ],
+        )
