@@ -19,8 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.access import DocumentClassification
 from app.models.base import Base, CreatedAt, Timestamp, UuidPk, pg_enum
 
-# Dimensi paraphrase-multilingual-mpnet-base-v2. Mengganti model dengan
-# dimensi berbeda memerlukan migrasi dan indeks ulang seluruh dokumen.
 EMBEDDING_DIMENSION = 768
 
 

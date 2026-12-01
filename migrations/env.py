@@ -9,7 +9,6 @@ from app.models import Base
 if context.is_offline_mode():
     raise SystemExit("Migrasi offline tidak didukung.")
 
-# Test memberikan koneksinya sendiri lewat config.attributes.
 url = context.config.attributes.get("database_url") or get_settings().database_url
 engine = create_engine(url)
 with engine.connect() as connection:

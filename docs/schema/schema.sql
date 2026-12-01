@@ -93,3 +93,15 @@ CREATE TABLE system_metrics (
   active_users INT NOT NULL DEFAULT 0, database_status VARCHAR(20) NOT NULL, vector_db_status VARCHAR(20) NOT NULL,
   llm_status VARCHAR(20) NOT NULL, avg_response_ms INT, documents_indexed INT NOT NULL DEFAULT 0);
 CREATE INDEX ON system_metrics (recorded_at);
+CREATE FUNCTION audit_logs_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1 AND NEW.user_id IS NULL
+     AND to_jsonb(NEW) - 'user_id' = to_jsonb(OLD) - 'user_id' THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'audit_logs hanya boleh ditambah';
+END $$;
+CREATE TRIGGER trg_audit_logs_row BEFORE UPDATE OR DELETE ON audit_logs
+  FOR EACH ROW EXECUTE FUNCTION audit_logs_append_only();
+CREATE TRIGGER trg_audit_logs_truncate BEFORE TRUNCATE ON audit_logs
+  FOR EACH STATEMENT EXECUTE FUNCTION audit_logs_append_only();

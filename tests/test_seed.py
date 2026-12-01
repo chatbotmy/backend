@@ -94,3 +94,8 @@ def test_password_salah_atau_terlalu_panjang_ditolak() -> None:
     assert verify_password("a1" * 36, password_hash)
     assert not verify_password("Salah1234", password_hash)
     assert not verify_password("a1" * 36 + "x", password_hash)
+
+
+def test_cost_bcrypt_produksi(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.undo()
+    assert hash_password("Rahasia123").startswith("$2b$12$")

@@ -73,8 +73,6 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("length(username) <= 100", name="chk_users_username_length"),
         CheckConstraint("length(email) <= 254", name="chk_users_email_length"),
-        # Hanya karyawan yang punya role, sehingga admin dan auditor
-        # tidak pernah mendapat akses isi dokumen (SKPL 2.3).
         CheckConstraint("(user_type = 'KARYAWAN') = (role_id IS NOT NULL)", name="chk_users_role"),
     )
 
