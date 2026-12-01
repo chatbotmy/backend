@@ -272,7 +272,7 @@ def test_cookie_sampah_ditolak(client, token):
 def test_sesi_kedaluwarsa_di_database_ditolak(login, client, seeded):
     login("karyawan_user")
     (session,) = sessions(seeded)
-    session.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    session.expires_at = func.clock_timestamp() - timedelta(seconds=1)
     seeded.flush()
     assert client.get("/api/me").status_code == 401
 
