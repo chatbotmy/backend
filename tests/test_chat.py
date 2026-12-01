@@ -5,12 +5,10 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, delete, func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.database import get_db
 from app.main import app
 from app.models import (
     AuditLog,
@@ -23,10 +21,8 @@ from app.models import (
     MessageSource,
     User,
 )
-from app.seed import seed
 from app.services import rag_service
 from app.services.rag_service import STUB_ANSWER, Answer, AnswerUnavailableError, Source
-from tests.conftest import TEST_PASSWORD
 
 UNKNOWN = uuid.UUID(int=0)
 ROUTES = [
@@ -514,40 +510,6 @@ def test_jawaban_sementara_tidak_dipakai_di_production(karyawan, seeded, monkeyp
     )
     assert response.status_code == 503
     assert STUB_ANSWER not in response.text
-
-
-@pytest.fixture
-def real_engine(engine, database_url):
-    """Salinan database test sekali pakai, karena audit_logs tidak bisa dibersihkan."""
-    name = f"chat_{uuid.uuid4().hex[:12]}_test"
-    engine.dispose()
-    admin = create_engine(database_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.exec_driver_sql(f'CREATE DATABASE "{name}" TEMPLATE "{database_url.database}"')
-    copy = create_engine(database_url.set(database=name))
-    yield copy
-    copy.dispose()
-    with admin.connect() as connection:
-        connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
-    admin.dispose()
-
-
-@pytest.fixture
-def real_client(real_engine):
-    """Setiap request memakai koneksi sendiri, seperti saat aplikasi berjalan."""
-    with Session(real_engine) as db:
-        seed(db, TEST_PASSWORD)
-        db.commit()
-
-    def sessions():
-        with Session(real_engine) as db:
-            yield db
-
-    app.dependency_overrides[get_db] = sessions
-    with TestClient(app) as client:
-        client.post("/api/login", json={"username": "karyawan_user", "password": TEST_PASSWORD})
-        yield client
-    app.dependency_overrides.clear()
 
 
 def test_data_benar_benar_tersimpan_antar_koneksi(real_client, real_engine, generator):

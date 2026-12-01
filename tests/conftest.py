@@ -1,6 +1,7 @@
 """Fixture bersama. Seluruh test memakai database terpisah berakhiran _test."""
 
 import os
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -80,3 +81,46 @@ def login(seeded: Session, client: TestClient):
         return client.post("/api/login", json={"username": username, "password": password})
 
     return _login
+
+
+@pytest.fixture
+def real_engine(engine: Engine, database_url: URL) -> Iterator[Engine]:
+    """Salinan database test sekali pakai, karena audit_logs tidak bisa dibersihkan."""
+    name = f"scca_{uuid.uuid4().hex[:12]}_test"
+    engine.dispose()
+    admin = create_engine(database_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.exec_driver_sql(f'CREATE DATABASE "{name}" TEMPLATE "{database_url.database}"')
+    copy = create_engine(database_url.set(database=name))
+    yield copy
+    copy.dispose()
+    with admin.connect() as connection:
+        connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
+    admin.dispose()
+
+
+@pytest.fixture
+def real_login(real_engine: Engine):
+    """Setiap request memakai koneksi sendiri, seperti saat aplikasi berjalan."""
+    with Session(real_engine) as db:
+        seed(db, TEST_PASSWORD)
+        db.commit()
+
+    def sessions() -> Iterator[Session]:
+        with Session(real_engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = sessions
+    with TestClient(app) as client:
+
+        def _login(username: str) -> TestClient:
+            client.post("/api/login", json={"username": username, "password": TEST_PASSWORD})
+            return client
+
+        yield _login
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def real_client(real_login) -> TestClient:
+    return real_login("karyawan_user")
