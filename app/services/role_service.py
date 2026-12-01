@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.models import AuditStatus, Role
+from app.models import AuditStatus, Role, User
 from app.schemas.admin import RoleRequest
 from app.services import audit_service, classification_service, constraints
 from app.services.audit_service import AuditAction
@@ -75,3 +75,24 @@ def update_role(
         user=current.user,
     )
     return role
+
+
+def delete_role(db: Session, current: CurrentUser, role_id: int, ip_address: str) -> None:
+    role = _lock_role(db, role_id)
+    total, deleted = db.execute(
+        select(func.count(), func.count(User.deleted_at)).where(User.role_id == role_id)
+    ).one()
+    if total:
+        raise ConflictError(
+            f"Peran masih dipakai {total - deleted} akun, dan {deleted} akun yang sudah dihapus."
+        )
+    name, old = role.role_name, classification_service.format_names(role.permissions)
+    db.delete(role)
+    audit_service.record(
+        db,
+        AuditAction.ROLE_DELETED,
+        AuditStatus.BERHASIL,
+        detail=f"Peran {name}, izin: {old}",
+        ip_address=ip_address,
+        user=current.user,
+    )

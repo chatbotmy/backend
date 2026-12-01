@@ -53,6 +53,9 @@ def test_peran(real_admin, logged):
     real_admin.put(f"/api/admin/roles/{body['roleId']}", json=fields | {"name": "Ubah"})
     assert "Ubah" in names(real_admin, "roles")
     assert logged("ROLE_UPDATED") == 1
+    real_admin.delete(f"/api/admin/roles/{body['roleId']}")
+    assert "Ubah" not in names(real_admin, "roles")
+    assert logged("ROLE_DELETED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

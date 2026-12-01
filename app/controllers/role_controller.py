@@ -41,3 +41,13 @@ def on_update_role(
     result = RoleResponse.from_role(role)
     db.commit()
     return result
+
+
+@router.delete(
+    "/{role_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": MessageResponse}, 409: {"model": MessageResponse}},
+)
+def on_delete_role(role_id: PathId, db: DbSession, current: Admin, ip_address: ClientIp) -> None:
+    role_service.delete_role(db, current, role_id, ip_address)
+    db.commit()

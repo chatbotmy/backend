@@ -225,3 +225,42 @@ def test_ubah_yang_tidak_ada(admin):
     body = {"name": "A", "classificationIds": []}
     assert admin.put(f"{URL}/999999", json=body).status_code == 404
     assert admin.put(f"{URL}/2147483648", json=body).status_code == 422
+
+
+def test_hapus_peran_tanpa_anggota(admin, seeded, audit):
+    body = {"name": "Sementara", "classificationIds": get_ids(seeded, "Public")}
+    role_id = admin.post(URL, json=body).json()["roleId"]
+    assert admin.delete(f"{URL}/{role_id}").status_code == 204
+    assert get_role(seeded, "Sementara") is None
+    assert count_roles(seeded) == 6
+    assert audit("ROLE_DELETED").detail == "Peran Sementara, izin: Public"
+
+
+def test_hapus_peran_yang_dipakai(admin, seeded):
+    finance = get_role(seeded).role_id
+    seeded.execute(
+        update(User)
+        .where(User.username.in_(["lia_umum", "eko_it"]))
+        .values(role_id=finance, deleted_at=func.now(), is_active=False)
+    )
+    response = admin.delete(f"{URL}/{finance}")
+    assert response.status_code == 409
+    assert response.json()["message"] == (
+        "Peran masih dipakai 1 akun, dan 2 akun yang sudah dihapus."
+    )
+    assert get_role(seeded) is not None
+
+
+def test_hapus_peran_yang_hanya_dipakai_akun_terhapus(admin, seeded):
+    seeded.execute(
+        update(User)
+        .where(User.username == "karyawan_user")
+        .values(deleted_at=func.now(), is_active=False)
+    )
+    response = admin.delete(f"{URL}/{get_role(seeded).role_id}")
+    assert response.status_code == 409
+
+
+def test_hapus_peran_yang_tidak_ada(admin):
+    assert admin.delete(f"{URL}/999999").status_code == 404
+    assert admin.delete(f"{URL}/0").status_code == 422
