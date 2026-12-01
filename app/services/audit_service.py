@@ -12,6 +12,8 @@ class AuditAction(StrEnum):
     LOGOUT = "LOGOUT"
     ACCESS_DENIED = "ACCESS_DENIED"
     SECURITY_ALERT = "SECURITY_ALERT"
+    QUERY = "QUERY"
+    CHAT_DELETED = "CHAT_DELETED"
 
 
 def record(

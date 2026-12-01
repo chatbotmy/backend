@@ -34,7 +34,9 @@ class ChatHistory(Base):
     updated_at: Mapped[UpdatedAt]
 
     messages: Mapped[list["ChatMessage"]] = relationship(
-        cascade="all, delete-orphan", passive_deletes=True, order_by="ChatMessage.created_at"
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(ChatMessage.created_at, ChatMessage.message_id)",
     )
 
 
@@ -58,7 +60,7 @@ class ChatMessage(Base):
     created_at: Mapped[CreatedAt] = mapped_column(index=True)
 
     sources: Mapped[list["MessageSource"]] = relationship(
-        cascade="all, delete-orphan", passive_deletes=True
+        cascade="all, delete-orphan", passive_deletes=True, order_by="MessageSource.source_id"
     )
 
 

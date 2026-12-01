@@ -44,7 +44,7 @@ Test memakai database `chatbot_test`, yang dibuat otomatis saat container pertam
 | `app/controllers` | Endpoint API (Control pada DPPL) |
 | `app/models` | Entity database |
 | `app/schemas` | Bentuk request dan response |
-| `app/services` | Logika autentikasi, audit, dan hak akses |
+| `app/services` | Logika autentikasi, percakapan, audit, dan hak akses |
 | `app/seed.py` | Data awal dan akun demo |
 | `migrations` | Migrasi Alembic |
 | `tests` | Pengujian otomatis |
@@ -70,6 +70,29 @@ Keterbatasan yang diketahui:
 
 - Di belakang proxy Vite, semua klien tercatat dengan IP proxy. Batas 30 kegagalan per IP menjadi berlaku untuk semua pengguna bersama.
 - `audit_logs` dilindungi trigger dari UPDATE, DELETE, dan TRUNCATE. Akun database `scca` masih pemilik tabel, sehingga secara teknis dapat mematikan trigger. Akun dengan hak terbatas dan masa simpan log belum dibuat.
+
+## Percakapan
+
+Seluruh endpoint hanya untuk karyawan. Administrator dan auditor mendapat 403, dan penolakannya tercatat di audit.
+
+| Endpoint | Fungsi |
+|---|---|
+| `POST /api/chat` | Mengirim `question`. Tanpa `historyId`, percakapan baru dibuat |
+| `GET /api/chat/history` | Daftar percakapan, yang terbaru di atas (`limit`, `offset`) |
+| `GET /api/chat/history/{id}` | Isi satu percakapan beserta sitasi |
+| `DELETE /api/chat/history/{id}` | Menghapus percakapan |
+| `PUT /api/chat/messages/{id}/feedback` | Umpan balik `rating`: `up`, `down`, atau `null` untuk membatalkan |
+
+- Jawaban masih sementara dan tanpa sitasi, karena pencarian dokumen dan LLM belum terhubung. Di `APP_ENV=production`, jawaban sementara tidak dipakai dan API mengembalikan 503.
+- Percakapan milik orang lain menghasilkan 404, sama seperti percakapan yang tidak ada.
+- Pertanyaan disimpan sebelum dijawab. Jika penyusunan jawaban gagal, API mengembalikan 503 beserta `historyId` dan `messageId`, dan `answer` pada riwayat bernilai `null`.
+- Teks setiap pertanyaan dicatat di audit (NFR-SEC-007). Catatan itu tetap ada setelah percakapan dihapus.
+- Pertanyaan maksimal 2000 karakter. Karakter kontrol dan karakter tak terlihat dibuang.
+
+Keterbatasan yang diketahui:
+
+- Belum ada batas jumlah pertanyaan per pengguna.
+- Server memproses paling banyak 40 permintaan sekaligus. Permintaan lain menunggu jika semuanya sedang menyusun jawaban.
 
 ## Akun demo
 
