@@ -88,6 +88,9 @@ def test_dokumen(real_admin, logged):
     assert response.status_code == 201
     assert names(real_admin, "documents") == {"a.pdf"}
     assert logged("DOCUMENT_UPLOADED") == 1
+    url = f"/api/admin/documents/{response.json()['documentId']}"
+    assert real_admin.get(f"{url}/file").content == b"%PDF-1.7"
+    assert logged("DOCUMENT_VIEWED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

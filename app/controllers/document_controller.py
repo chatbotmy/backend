@@ -7,6 +7,7 @@ from typing import Annotated, BinaryIO
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
@@ -129,3 +130,19 @@ def on_add_document(
         result = DocumentResponse.from_document(document)
         db.commit()
     return result
+
+
+@router.get(
+    "/{document_id}/file",
+    response_class=FileResponse,
+    responses={404: {"model": MessageResponse}},
+)
+def on_preview_document(
+    document_id: uuid.UUID, db: DbSession, current: Admin, ip_address: ClientIp
+) -> FileResponse:
+    document, path = document_service.open_document(db, current, document_id, ip_address)
+    response = FileResponse(
+        path, media_type=file_type.MEDIA_TYPES[document.file_type], filename=document.file_name
+    )
+    db.commit()
+    return response

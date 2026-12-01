@@ -7,12 +7,13 @@ import stat
 import uuid
 import zipfile
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 import pytest
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
-from app.models import Document, DocumentClassification, User
+from app.models import AuditLog, Document, DocumentClassification, User
 from app.services import document_storage, file_type
 from app.services.access_policy import accessible_document_ids
 
@@ -376,3 +377,56 @@ def test_berkas_lama_tidak_ditimpa(storage):
     with pytest.raises(FileExistsError), document_storage.saved(io.BytesIO(b"baru"), document_id):
         pass
     assert document_storage.get_path(document_id).read_bytes() == b"lama"
+
+
+def file_url(body):
+    return f"{URL}/{body['documentId']}/file"
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "media_type"),
+    [
+        ("a.pdf", PDF, "application/pdf"),
+        ("a.txt", b"<script>alert(1)</script>", "text/plain; charset=utf-8"),
+        ("a.docx", DOCX, file_type.MEDIA_TYPES["DOCX"]),
+        ("a.xlsx", XLSX, file_type.MEDIA_TYPES["XLSX"]),
+    ],
+)
+def test_lihat_berkas(admin, seeded, audit, name, content, media_type):
+    body = upload(admin, seeded, name, content).json()
+    response = admin.get(file_url(body))
+    assert response.status_code == 200
+    assert response.content == content
+    assert response.headers["content-type"] == media_type
+    assert response.headers["content-disposition"] == f'attachment; filename="{name}"'
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cache-control"] == "no-store"
+    log = audit("DOCUMENT_VIEWED")
+    assert log.documents == [name]
+    assert body["documentId"] in log.detail
+
+
+@pytest.mark.parametrize("name", ["Gaji “2025” é日.pdf", 'a"; filename=b.exe.pdf'])
+def test_nama_berkas_aman_di_header(admin, seeded, name):
+    body = upload(admin, seeded, "x.pdf", name=name).json()
+    header = admin.get(file_url(body)).headers["content-disposition"]
+    assert header == f"attachment; filename*=utf-8''{quote(name)}"
+
+
+def test_berkas_hilang_dari_penyimpanan(admin, seeded, storage):
+    body = upload(admin, seeded).json()
+    (storage / body["documentId"]).unlink()
+    assert admin.get(file_url(body)).status_code == 404
+    assert seeded.scalar(select(AuditLog).where(AuditLog.action == "DOCUMENT_VIEWED")) is None
+
+
+def test_berkas_tanpa_baris_database_tidak_bisa_dibuka(admin, seeded, storage):
+    storage.mkdir()
+    document_id = uuid.uuid4()
+    (storage / str(document_id)).write_bytes(b"yatim")
+    assert admin.get(f"{URL}/{document_id}/file").status_code == 404
+
+
+@pytest.mark.parametrize("value", ["bukan-uuid", "..%2f..%2fetc%2fpasswd"])
+def test_id_berkas_tidak_valid(admin, value):
+    assert admin.get(f"{URL}/{value}/file").status_code in (404, 422)

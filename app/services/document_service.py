@@ -2,12 +2,14 @@
 
 import uuid
 from collections.abc import Sequence
+from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.exceptions import NotFoundError
 from app.models import AuditStatus, Document, DocumentClassification
-from app.services import audit_service, classification_service
+from app.services import audit_service, classification_service, document_storage
 from app.services.audit_service import AuditAction
 from app.services.auth_service import CurrentUser
 
@@ -67,3 +69,22 @@ def add_document(
         documents=[name],
     )
     return document
+
+
+def open_document(
+    db: Session, current: CurrentUser, document_id: uuid.UUID, ip_address: str
+) -> tuple[Document, Path]:
+    document = db.get(Document, document_id)
+    path = document_storage.get_path(document_id)
+    if document is None or not path.is_file():
+        raise NotFoundError("Dokumen tidak ditemukan.")
+    audit_service.record(
+        db,
+        AuditAction.DOCUMENT_VIEWED,
+        AuditStatus.BERHASIL,
+        detail=f"Dokumen {document_id}",
+        ip_address=ip_address,
+        user=current.user,
+        documents=[document.file_name],
+    )
+    return document, path
