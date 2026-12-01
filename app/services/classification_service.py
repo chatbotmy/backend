@@ -3,10 +3,11 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.models import (
     AuditStatus,
     DocumentClassification,
+    Role,
     document_classification_map,
 )
 from app.schemas.admin import ClassificationRequest
@@ -47,3 +48,37 @@ def add_classification(
         user=current.user,
     )
     return row
+
+
+def delete_classification(
+    db: Session, current: CurrentUser, classification_id: int, ip_address: str
+) -> None:
+    row = db.scalar(
+        select(DocumentClassification)
+        .where(DocumentClassification.classification_id == classification_id)
+        .with_for_update()
+    )
+    if row is None:
+        raise NotFoundError("Klasifikasi tidak ditemukan.")
+    used = db.scalar(
+        select(func.count())
+        .select_from(document_classification_map)
+        .where(document_classification_map.c.classification_id == classification_id)
+    )
+    if used:
+        raise ConflictError(f"Klasifikasi masih dipakai {used} dokumen.")
+    roles = db.scalars(
+        select(Role.role_name)
+        .where(Role.permissions.any(DocumentClassification.classification_id == classification_id))
+        .order_by(Role.role_name)
+    ).all()
+    name = row.name
+    db.delete(row)
+    audit_service.record(
+        db,
+        AuditAction.CLASSIFICATION_DELETED,
+        AuditStatus.BERHASIL,
+        detail=f"Klasifikasi {name}, dicabut dari peran: {', '.join(roles) or '-'}",
+        ip_address=ip_address,
+        user=current.user,
+    )

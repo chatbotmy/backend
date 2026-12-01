@@ -5,6 +5,7 @@ from fastapi import APIRouter, status
 from app.core.dependencies import Admin, ClientIp, DbSession
 from app.schemas.admin import ClassificationRequest, ClassificationResponse
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PathId
 from app.services import classification_service
 
 router = APIRouter(
@@ -30,3 +31,15 @@ def on_add_classification(
     result = ClassificationResponse.from_row(row, 0)
     db.commit()
     return result
+
+
+@router.delete(
+    "/{classification_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": MessageResponse}, 409: {"model": MessageResponse}},
+)
+def on_delete_classification(
+    classification_id: PathId, db: DbSession, current: Admin, ip_address: ClientIp
+) -> None:
+    classification_service.delete_classification(db, current, classification_id, ip_address)
+    db.commit()

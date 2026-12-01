@@ -34,3 +34,7 @@ def test_klasifikasi(real_admin, logged):
     assert response.status_code == 201
     assert "Baru" in names(real_admin, "classifications")
     assert logged("CLASSIFICATION_CREATED") == 1
+    body = response.json()
+    real_admin.delete(f"/api/admin/classifications/{body['classificationId']}")
+    assert "Baru" not in names(real_admin, "classifications")
+    assert logged("CLASSIFICATION_DELETED") == 1

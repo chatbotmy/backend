@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import func, select
 
-from app.models import Document, DocumentClassification, Role
+from app.models import AuditLog, Document, DocumentClassification, Role
 
 URL = "/api/admin/classifications"
 
@@ -107,3 +107,36 @@ def test_input_tidak_valid(admin, seeded, body, field):
     assert response.status_code == 422
     assert response.json()["fields"] == [field]
     assert seeded.scalar(select(func.count()).select_from(DocumentClassification)) == 7
+
+
+def test_hapus_mencabut_izin_dari_peran(admin, seeded, audit):
+    row_id = get_row(seeded).classification_id
+    assert admin.delete(f"{URL}/{row_id}").status_code == 204
+    assert get_row(seeded) is None
+    assert seeded.scalar(select(func.count()).select_from(DocumentClassification)) == 6
+    seeded.expire_all()
+    ceo = seeded.scalar(select(Role).where(Role.role_name == "CEO"))
+    assert "Sales" not in [row.name for row in ceo.permissions]
+    assert len(ceo.permissions) == 6
+    assert audit("CLASSIFICATION_DELETED").detail == "Klasifikasi Sales, dicabut dari peran: CEO"
+
+
+def test_yang_masih_dipakai_tidak_bisa_dihapus(admin, seeded):
+    add_document(seeded, "Sales", "HR")
+    add_document(seeded, "Sales")
+    add_document(seeded, "HR")
+    response = admin.delete(f"{URL}/{get_row(seeded).classification_id}")
+    assert response.status_code == 409
+    assert "2 dokumen" in response.json()["message"]
+    assert get_row(seeded) is not None
+    deleted = select(AuditLog).where(AuditLog.action == "CLASSIFICATION_DELETED")
+    assert seeded.scalar(deleted) is None
+
+
+def test_hapus_yang_tidak_ada(admin):
+    assert admin.delete(f"{URL}/999999").status_code == 404
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "abc", "2147483648", "99999999999999999999"])
+def test_id_tidak_valid(admin, value):
+    assert admin.delete(f"{URL}/{value}").status_code == 422
