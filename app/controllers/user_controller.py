@@ -1,5 +1,6 @@
 """Pengelolaan akun karyawan oleh administrator."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
@@ -9,6 +10,7 @@ from app.schemas.admin import (
     EmployeeCreateRequest,
     EmployeeListResponse,
     EmployeeResponse,
+    EmployeeUpdateRequest,
     Status,
 )
 from app.schemas.auth import MessageResponse
@@ -50,6 +52,23 @@ def on_add_user(
     body: EmployeeCreateRequest, db: DbSession, current: Admin, ip_address: ClientIp
 ) -> EmployeeResponse:
     user = user_service.add_employee(db, current, body, ip_address)
+    result = EmployeeResponse.from_user(user)
+    db.commit()
+    return result
+
+
+@router.put(
+    "/{user_id}",
+    responses={404: {"model": MessageResponse}, 409: {"model": MessageResponse}},
+)
+def on_update_user(
+    user_id: uuid.UUID,
+    body: EmployeeUpdateRequest,
+    db: DbSession,
+    current: Admin,
+    ip_address: ClientIp,
+) -> EmployeeResponse:
+    user = user_service.update_employee(db, current, user_id, body, ip_address)
     result = EmployeeResponse.from_user(user)
     db.commit()
     return result

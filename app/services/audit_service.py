@@ -20,6 +20,7 @@ class AuditAction(StrEnum):
     ROLE_UPDATED = "ROLE_UPDATED"
     ROLE_DELETED = "ROLE_DELETED"
     USER_CREATED = "USER_CREATED"
+    USER_UPDATED = "USER_UPDATED"
 
 
 def record(

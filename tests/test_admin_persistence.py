@@ -67,6 +67,11 @@ def test_karyawan(real_admin, logged):
     assert response.status_code == 201
     assert "Baru" in names(real_admin, "users")
     assert logged("USER_CREATED") == 1
+    body = response.json()
+    update = fields | {"name": "Ubah", "status": "Nonaktif"}
+    real_admin.put(f"/api/admin/users/{body['userId']}", json=update)
+    assert "Ubah" in names(real_admin, "users")
+    assert logged("USER_UPDATED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

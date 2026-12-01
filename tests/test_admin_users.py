@@ -1,10 +1,14 @@
 """Pengelolaan akun karyawan."""
 
+import uuid
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
 from app.core.security import verify_password
-from app.models import AuditLog, Role, User
+from app.main import app
+from app.models import AuditLog, Role, User, UserSession
 
 URL = "/api/admin/users"
 EMPLOYEES = [
@@ -246,3 +250,142 @@ def test_batas_username(admin, seeded, username):
 def test_departemen_boleh_kosong(admin, seeded, department):
     body = admin.post(URL, json=new_user(seeded, department=department)).json()
     assert body["department"] is None
+
+
+def update_body(db, **values):
+    return {
+        "name": "Ahmad Rizki",
+        "email": "ahmad.r@company.com",
+        "roleId": role_id(db),
+        "department": "Finance",
+        "status": "Aktif",
+    } | values
+
+
+def put(client, user, body):
+    return client.put(f"{URL}/{user.user_id}", json=body)
+
+
+@pytest.fixture
+def employee_client(login, client):
+    """Karyawan yang sedang login di browser lain."""
+    login("karyawan_user")
+    other = TestClient(app, cookies=dict(client.cookies))
+    client.cookies.clear()
+    login("super_admin")
+    return other
+
+
+def active_sessions(db, username="karyawan_user"):
+    return db.scalar(
+        select(func.count())
+        .select_from(UserSession)
+        .where(
+            UserSession.user_id == get_user(db, username).user_id, UserSession.revoked_at.is_(None)
+        )
+    )
+
+
+def test_ubah_data(admin, seeded, audit):
+    body = update_body(
+        seeded,
+        name="Ahmad R",
+        email="baru@company.com",
+        roleId=role_id(seeded, "HRD"),
+        department="",
+    )
+    user = get_user(seeded)
+    password_hash = user.password_hash
+    response = put(admin, user, body)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["name"] == "Ahmad R"
+    assert result["email"] == "baru@company.com"
+    assert result["role"] == "HRD"
+    assert result["roleId"] == role_id(seeded, "HRD")
+    assert result["department"] is None
+    user = get_user(seeded)
+    assert (user.full_name, user.email, user.role_id) == (
+        "Ahmad R",
+        "baru@company.com",
+        role_id(seeded, "HRD"),
+    )
+    assert user.username == "karyawan_user"
+    assert user.password_hash == password_hash
+    assert audit("USER_UPDATED").detail == (
+        "Akun karyawan_user, peran Finance menjadi HRD, status Aktif, "
+        "diubah: nama, email, departemen, peran"
+    )
+
+
+def test_audit_perubahan_status_saja(admin, seeded, audit):
+    put(admin, get_user(seeded), update_body(seeded, status="Nonaktif"))
+    assert audit("USER_UPDATED").detail == (
+        "Akun karyawan_user, peran Finance menjadi Finance, status Nonaktif, diubah: status"
+    )
+
+
+def test_audit_tanpa_perubahan(admin, seeded, audit):
+    put(admin, get_user(seeded), update_body(seeded))
+    assert audit("USER_UPDATED").detail.endswith("diubah: -")
+
+
+def test_menonaktifkan_langsung_mengeluarkan_pengguna(admin, seeded, employee_client):
+    assert employee_client.get("/api/me").status_code == 200
+    assert (
+        put(admin, get_user(seeded), update_body(seeded, status="Nonaktif")).json()["status"]
+        == "Nonaktif"
+    )
+    assert employee_client.get("/api/me").status_code == 401
+    assert active_sessions(seeded) == 0
+    assert active_sessions(seeded, "super_admin") == 1
+
+
+def test_mengaktifkan_kembali_tidak_menghidupkan_sesi_lama(admin, seeded, employee_client, login):
+    user = get_user(seeded)
+    put(admin, user, update_body(seeded, status="Nonaktif"))
+    assert put(admin, user, update_body(seeded)).json()["status"] == "Aktif"
+    assert employee_client.get("/api/me").status_code == 401
+    assert login("karyawan_user").status_code == 200
+
+
+def test_ubah_data_tidak_mengeluarkan_pengguna(admin, seeded, employee_client):
+    put(admin, get_user(seeded), update_body(seeded, name="Ahmad R"))
+    assert employee_client.get("/api/me").json()["name"] == "Ahmad R"
+
+
+def test_ubah_peran_langsung_berlaku_di_sesi_berjalan(admin, seeded, employee_client):
+    put(admin, get_user(seeded), update_body(seeded, roleId=role_id(seeded, "HRD")))
+    assert employee_client.get("/api/me").json()["role"] == "HRD"
+
+
+@pytest.mark.parametrize(
+    ("values", "field"),
+    [*INVALID_FIELDS, ({"status": "aktif"}, "status"), ({"status": None}, "status")],
+)
+def test_ubah_tidak_valid(admin, seeded, values, field):
+    response = put(admin, get_user(seeded), update_body(seeded, **values))
+    assert response.status_code == 422
+    assert response.json()["fields"] == [field]
+    assert get_user(seeded).full_name == "Ahmad Rizki"
+
+
+def test_ubah_email_ganda(admin, seeded):
+    response = put(admin, get_user(seeded), update_body(seeded, email="MAYA.M@company.com"))
+    assert response.status_code == 409
+    assert response.json()["fields"] == ["email"]
+
+
+@pytest.mark.parametrize("username", ["super_admin", "auditor_int"])
+def test_admin_dan_auditor_tidak_bisa_diubah(admin, seeded, username):
+    body = update_body(seeded, email="x@company.com", status="Nonaktif")
+    assert put(admin, get_user(seeded, username), body).status_code == 404
+    assert get_user(seeded, username).is_active
+
+
+def test_ubah_yang_tidak_ada_atau_terhapus(admin, seeded):
+    body = update_body(seeded, email="x@company.com")
+    assert admin.put(f"{URL}/{uuid.uuid4()}", json=body).status_code == 404
+    assert admin.put(f"{URL}/bukan-uuid", json=body).status_code == 422
+    seeded.execute(update(User).where(User.username == "maya_hr").values(deleted_at=func.now()))
+    assert put(admin, get_user(seeded, "maya_hr"), body).status_code == 404

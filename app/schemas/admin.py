@@ -161,3 +161,7 @@ class EmployeeCreateRequest(EmployeeFields):
         str, check_pattern(USERNAME_REGEX, "Username wajib 4-15 karakter huruf, angka, underscore")
     ]
     password: Annotated[SecretStr, AfterValidator(check_password)]
+
+
+class EmployeeUpdateRequest(EmployeeFields):
+    status: Status

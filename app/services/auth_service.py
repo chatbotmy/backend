@@ -133,6 +133,14 @@ def revoke_session(db: Session, session_id: uuid.UUID) -> None:
     )
 
 
+def revoke_all_sessions(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=func.clock_timestamp())
+    )
+
+
 def logout(db: Session, current: CurrentUser, ip_address: str) -> None:
     revoke_session(db, current.session_id)
     audit_service.record(
