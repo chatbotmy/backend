@@ -5,6 +5,7 @@ from fastapi import APIRouter, status
 from app.core.dependencies import Admin, ClientIp, DbSession
 from app.schemas.admin import RoleRequest, RoleResponse
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PathId
 from app.services import role_service
 
 router = APIRouter(
@@ -24,6 +25,19 @@ def on_add_role(
     body: RoleRequest, db: DbSession, current: Admin, ip_address: ClientIp
 ) -> RoleResponse:
     role = role_service.add_role(db, current, body, ip_address)
+    result = RoleResponse.from_role(role)
+    db.commit()
+    return result
+
+
+@router.put(
+    "/{role_id}",
+    responses={404: {"model": MessageResponse}, 409: {"model": MessageResponse}},
+)
+def on_update_role(
+    role_id: PathId, body: RoleRequest, db: DbSession, current: Admin, ip_address: ClientIp
+) -> RoleResponse:
+    role = role_service.update_role(db, current, role_id, body, ip_address)
     result = RoleResponse.from_role(role)
     db.commit()
     return result

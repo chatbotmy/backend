@@ -3,7 +3,8 @@
 import pytest
 from sqlalchemy import func, select, update
 
-from app.models import DocumentClassification, Role, User
+from app.models import Document, DocumentClassification, Role, User
+from app.services.access_policy import accessible_document_ids
 
 URL = "/api/admin/roles"
 
@@ -139,3 +140,88 @@ def test_satu_izin_tidak_dikenal_membatalkan_semuanya(admin, seeded):
     body = {"name": "A", "classificationIds": [*get_ids(seeded, "Public"), 999999]}
     assert admin.post(URL, json=body).status_code == 422
     assert get_role(seeded, "A") is None
+
+
+def readable(db, username):
+    user_id = db.scalar(select(User.user_id).where(User.username == username))
+    ids = accessible_document_ids(user_id)
+    return set(db.scalars(select(Document.file_name).where(Document.document_id.in_(ids))))
+
+
+def add_document(db, name, *classifications):
+    ids = get_ids(db, *classifications)
+    rows = db.scalars(
+        select(DocumentClassification).where(DocumentClassification.classification_id.in_(ids))
+    )
+    db.add(
+        Document(
+            file_name=name,
+            file_type="PDF",
+            file_size_bytes=1,
+            storage_path="x",
+            classifications=list(rows),
+        )
+    )
+    db.flush()
+
+
+def test_ubah_langsung_mengubah_akses_anggota(admin, seeded, audit):
+    for name in ("Finance", "HR", "Public"):
+        add_document(seeded, name, name)
+    assert readable(seeded, "karyawan_user") == {"Finance", "Public"}
+    role = get_role(seeded)
+    before = role.updated_at
+    body = {
+        "name": "Keuangan",
+        "description": None,
+        "classificationIds": get_ids(seeded, "HR", "Public"),
+    }
+    response = admin.put(f"{URL}/{role.role_id}", json=body)
+    assert response.status_code == 200
+    assert response.json()["name"] == "Keuangan"
+    assert response.json()["description"] is None
+    assert names(response.json()) == ["Public", "HR"]
+    assert [member["name"] for member in response.json()["members"]] == ["Ahmad Rizki"]
+    assert readable(seeded, "karyawan_user") == {"HR", "Public"}
+    assert readable(seeded, "maya_hr") == {"HR", "Public"}
+    assert readable(seeded, "lia_umum") == {"Public"}
+    assert get_role(seeded, "Keuangan").updated_at > before
+    assert audit("ROLE_UPDATED").detail == (
+        "Peran Finance menjadi Keuangan, izin: [Finance, Public] menjadi [HR, Public]"
+    )
+
+
+def test_ubah_izin_saja_memperbarui_waktu(admin, seeded):
+    role = get_role(seeded)
+    before = role.updated_at
+    body = {"name": "Finance", "description": role.description, "classificationIds": []}
+    assert admin.put(f"{URL}/{role.role_id}", json=body).status_code == 200
+    assert get_role(seeded).updated_at > before
+
+
+def test_ubah_nama_ganda(admin, seeded):
+    role_id = get_role(seeded).role_id
+    response = admin.put(f"{URL}/{role_id}", json={"name": "ceo", "classificationIds": []})
+    assert response.status_code == 409
+    assert response.json()["fields"] == ["name"]
+    assert sorted(row.name for row in get_role(seeded).permissions) == ["Finance", "Public"]
+
+
+def test_ubah_huruf_besar_nama_sendiri(admin, seeded):
+    role_id = get_role(seeded).role_id
+    response = admin.put(f"{URL}/{role_id}", json={"name": "FINANCE", "classificationIds": []})
+    assert response.json()["name"] == "FINANCE"
+
+
+@pytest.mark.parametrize(("body", "field"), INVALID_ROLES)
+def test_ubah_tidak_valid(admin, seeded, body, field):
+    response = admin.put(f"{URL}/{get_role(seeded).role_id}", json=body)
+    assert response.status_code == 422
+    assert response.json()["fields"] == [field]
+    assert sorted(row.name for row in get_role(seeded).permissions) == ["Finance", "Public"]
+
+
+def test_ubah_yang_tidak_ada(admin):
+    body = {"name": "A", "classificationIds": []}
+    assert admin.put(f"{URL}/999999", json=body).status_code == 404
+    assert admin.put(f"{URL}/2147483648", json=body).status_code == 422

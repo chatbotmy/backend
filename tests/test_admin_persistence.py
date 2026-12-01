@@ -49,6 +49,10 @@ def test_peran(real_admin, logged):
     assert response.status_code == 201
     assert "Baru" in names(real_admin, "roles")
     assert logged("ROLE_CREATED") == 1
+    body = response.json()
+    real_admin.put(f"/api/admin/roles/{body['roleId']}", json=fields | {"name": "Ubah"})
+    assert "Ubah" in names(real_admin, "roles")
+    assert logged("ROLE_UPDATED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):
