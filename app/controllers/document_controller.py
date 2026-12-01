@@ -1,17 +1,26 @@
 """Pengelolaan dokumen oleh administrator (UC-08)."""
 
-from typing import Annotated
+import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Annotated, BinaryIO
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 
-from app.core.dependencies import Admin, DbSession
+from app.core.dependencies import Admin, ClientIp, DbSession
+from app.core.exceptions import InvalidInputError
 from app.schemas.admin import (
     DocumentListResponse,
     DocumentResponse,
+    DocumentUploadFields,
 )
 from app.schemas.auth import MessageResponse
 from app.schemas.common import PathId, SearchText
-from app.services import document_service
+from app.services import classification_service, document_service, document_storage, file_type
 
 router = APIRouter(
     prefix="/admin/documents",
@@ -35,3 +44,88 @@ def on_load_document_list(
     return DocumentListResponse(
         items=[DocumentResponse.from_document(document) for document in items], total=total
     )
+
+
+UPLOAD_SCHEMA = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file", "classificationIds"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary"},
+                        "classificationIds": {"type": "array", "items": {"type": "integer"}},
+                        "name": {"type": "string"},
+                    },
+                },
+                "encoding": {"classificationIds": {"style": "form", "explode": True}},
+            }
+        },
+    }
+}
+
+
+@dataclass(frozen=True)
+class Upload:
+    file: BinaryIO
+    name: str
+    classification_ids: list[int]
+
+
+async def read_upload(request: Request, current: Admin) -> AsyncIterator[Upload]:
+    """Form dibaca setelah login diperiksa, agar berkas anonim tidak ditulis ke disk."""
+    try:
+        form = await request.form(max_files=1, max_fields=101)
+    except HTTPException as error:
+        if error.status_code != 400:
+            raise
+        raise InvalidInputError("Data yang dikirim tidak valid.", "file") from error
+    try:
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise InvalidInputError("Berkas wajib dipilih.", "file")
+        try:
+            fields = DocumentUploadFields.model_validate(
+                {"classificationIds": form.getlist("classificationIds"), "name": form.get("name")}
+            )
+        except ValidationError as error:
+            raise RequestValidationError(
+                [item | {"loc": ("body", *item["loc"])} for item in error.errors()]
+            ) from error
+        name = file_type.clean_file_name(fields.name or file.filename)
+        yield Upload(file.file, name, fields.classification_ids)
+    finally:
+        await form.close()
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses={413: {"model": MessageResponse}},
+    openapi_extra=UPLOAD_SCHEMA,
+)
+def on_add_document(
+    upload: Annotated[Upload, Depends(read_upload)],
+    db: DbSession,
+    current: Admin,
+    ip_address: ClientIp,
+) -> DocumentResponse:
+    classifications = classification_service.get_classifications(db, upload.classification_ids)
+    detected = file_type.detect(upload.name, upload.file)
+    document_id = uuid.uuid4()
+    with document_storage.saved(upload.file, document_id) as size:
+        document = document_service.add_document(
+            db,
+            current,
+            document_id=document_id,
+            name=upload.name,
+            file_type=detected,
+            size=size,
+            classifications=classifications,
+            ip_address=ip_address,
+        )
+        result = DocumentResponse.from_document(document)
+        db.commit()
+    return result

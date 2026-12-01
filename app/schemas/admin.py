@@ -194,3 +194,10 @@ class DocumentResponse(CamelModel):
 class DocumentListResponse(CamelModel):
     items: list[DocumentResponse]
     total: int
+
+
+class DocumentUploadFields(CamelModel):
+    classification_ids: Annotated[
+        list[Annotated[int, Field(ge=1, le=2_147_483_647)]], Field(min_length=1, max_length=100)
+    ]
+    name: Annotated[str, Field(max_length=1000)] | None = None

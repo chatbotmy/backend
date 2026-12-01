@@ -26,6 +26,14 @@ def fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
 
 
+@pytest.fixture(autouse=True)
+def storage(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    """Test tidak pernah menulis ke folder penyimpanan yang sebenarnya."""
+    directory = tmp_path / "documents"
+    monkeypatch.setattr(get_settings(), "document_storage_dir", directory)
+    return directory
+
+
 @pytest.fixture(scope="session")
 def database_url() -> URL:
     name = os.environ.get("TEST_POSTGRES_DB", "chatbot_test")

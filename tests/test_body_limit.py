@@ -37,3 +37,9 @@ def test_tepat_di_batas_diterima(seeded, client):
         headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 401
+
+
+def test_batas_unggah_hanya_untuk_endpoint_unggah(admin):
+    body = b" " * (MAX_BODY_BYTES + 1)
+    assert admin.post("/api/admin/documents", content=body).status_code == 422
+    assert admin.put("/api/admin/documents", content=body).status_code == 413

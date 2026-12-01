@@ -79,6 +79,15 @@ def test_karyawan(real_admin, logged):
 
 def test_dokumen(real_admin, logged):
     assert names(real_admin, "documents") == set()
+    ids = [item["classificationId"] for item in real_admin.get("/api/admin/classifications").json()]
+    response = real_admin.post(
+        "/api/admin/documents",
+        files={"file": ("a.pdf", b"%PDF-1.7")},
+        data={"classificationIds": str(ids[0])},
+    )
+    assert response.status_code == 201
+    assert names(real_admin, "documents") == {"a.pdf"}
+    assert logged("DOCUMENT_UPLOADED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):
