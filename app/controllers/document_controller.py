@@ -17,6 +17,7 @@ from app.core.exceptions import InvalidInputError
 from app.schemas.admin import (
     DocumentListResponse,
     DocumentResponse,
+    DocumentUpdateRequest,
     DocumentUploadFields,
 )
 from app.schemas.auth import MessageResponse
@@ -146,3 +147,19 @@ def on_preview_document(
     )
     db.commit()
     return response
+
+
+@router.put("/{document_id}", responses={404: {"model": MessageResponse}})
+def on_update_document(
+    document_id: uuid.UUID,
+    body: DocumentUpdateRequest,
+    db: DbSession,
+    current: Admin,
+    ip_address: ClientIp,
+) -> DocumentResponse:
+    document = document_service.update_classifications(
+        db, current, document_id, body.classification_ids, ip_address
+    )
+    result = DocumentResponse.from_document(document)
+    db.commit()
+    return result

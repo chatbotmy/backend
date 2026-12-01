@@ -430,3 +430,47 @@ def test_berkas_tanpa_baris_database_tidak_bisa_dibuka(admin, seeded, storage):
 @pytest.mark.parametrize("value", ["bukan-uuid", "..%2f..%2fetc%2fpasswd"])
 def test_id_berkas_tidak_valid(admin, value):
     assert admin.get(f"{URL}/{value}/file").status_code in (404, 422)
+
+
+def put(client, document_id, ids):
+    return client.put(f"{URL}/{document_id}", json={"classificationIds": ids})
+
+
+def test_ubah_klasifikasi_langsung_mengubah_akses(admin, seeded, audit):
+    body = upload(admin, seeded, classes=("Public",)).json()
+
+    def can_read(username):
+        user_id = seeded.scalar(select(User.user_id).where(User.username == username))
+        return bool(seeded.scalars(accessible_document_ids(user_id)).all())
+
+    assert can_read("lia_umum")
+    other = upload(admin, seeded, "lain.pdf", classes=("Legal",)).json()
+    response = put(admin, body["documentId"], get_ids(seeded, "HR", "Confidential"))
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()["classifications"]] == ["HR", "Confidential"]
+    assert not can_read("lia_umum")
+    assert not can_read("maya_hr")
+    assert can_read("alex_ceo")
+    items = {item["documentId"]: item for item in admin.get(URL).json()["items"]}
+    assert [c["name"] for c in items[other["documentId"]]["classifications"]] == ["Legal"]
+    log = audit("DOCUMENT_UPDATED")
+    assert log.documents == ["Panduan.pdf"]
+    assert log.detail == (
+        f"Dokumen {body['documentId']}, klasifikasi: [Public] menjadi [Confidential, HR]"
+    )
+
+
+@pytest.mark.parametrize("ids", [[], [0], ["1"], [999999], [2147483648], None])
+def test_ubah_klasifikasi_tidak_valid(admin, seeded, ids):
+    document_id = upload(admin, seeded).json()["documentId"]
+    response = put(admin, document_id, ids)
+    assert response.status_code == 422
+    assert response.json()["fields"] == ["classificationIds"]
+    (item,) = admin.get(URL).json()["items"]
+    assert [c["name"] for c in item["classifications"]] == ["Public"]
+
+
+def test_ubah_yang_tidak_ada(admin, seeded):
+    ids = get_ids(seeded, "HR")
+    assert put(admin, uuid.uuid4(), ids).status_code == 404
+    assert put(admin, "bukan-uuid", ids).status_code == 422

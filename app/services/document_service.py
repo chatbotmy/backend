@@ -88,3 +88,40 @@ def open_document(
         documents=[document.file_name],
     )
     return document, path
+
+
+def _lock_document(db: Session, document_id: uuid.UUID) -> Document:
+    document = db.scalar(
+        select(Document)
+        .where(Document.document_id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if document is None:
+        raise NotFoundError("Dokumen tidak ditemukan.")
+    return document
+
+
+def update_classifications(
+    db: Session,
+    current: CurrentUser,
+    document_id: uuid.UUID,
+    classification_ids: list[int],
+    ip_address: str,
+) -> Document:
+    document = _lock_document(db, document_id)
+    classifications = classification_service.get_classifications(db, classification_ids)
+    old = classification_service.format_names(document.classifications)
+    new = classification_service.format_names(classifications)
+    document.classifications = classifications
+    db.flush()
+    audit_service.record(
+        db,
+        AuditAction.DOCUMENT_UPDATED,
+        AuditStatus.BERHASIL,
+        detail=f"Dokumen {document_id}, klasifikasi: [{old}] menjadi [{new}]",
+        ip_address=ip_address,
+        user=current.user,
+        documents=[document.file_name],
+    )
+    return document
