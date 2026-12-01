@@ -1,10 +1,12 @@
 """Perubahan benar-benar tersimpan. Setiap request memakai koneksi sendiri."""
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog
+from app.models import AuditLog, DocumentClassification
+from app.services import classification_service
 
 
 @pytest.fixture
@@ -42,3 +44,21 @@ def test_klasifikasi(real_admin, logged):
 
 def test_peran(real_admin, logged):
     assert len(names(real_admin, "roles")) == 6
+    fields = {"name": "Baru", "classificationIds": []}
+    response = real_admin.post("/api/admin/roles", json=fields)
+    assert response.status_code == 201
+    assert "Baru" in names(real_admin, "roles")
+    assert logged("ROLE_CREATED") == 1
+
+
+def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):
+    with Session(real_engine) as writer, Session(real_engine) as other:
+        row_id = writer.scalar(select(DocumentClassification.classification_id).limit(1))
+        classification_service.get_classifications(writer, [row_id])
+        other.execute(text("SET lock_timeout = '300ms'"))
+        with pytest.raises(OperationalError, match="lock timeout"):
+            other.execute(
+                delete(DocumentClassification).where(
+                    DocumentClassification.classification_id == row_id
+                )
+            )

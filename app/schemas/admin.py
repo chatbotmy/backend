@@ -7,7 +7,7 @@ from pydantic import AfterValidator, Field
 
 from app.models import ClassificationLevel, DocumentClassification, Role
 from app.schemas.auth import CamelModel
-from app.schemas.common import Description, initials, one_line
+from app.schemas.common import ClassificationIds, Description, initials, one_line
 
 Level = Literal["Low", "Medium", "High", "Critical"]
 
@@ -81,3 +81,9 @@ class RoleResponse(CamelModel):
                 for user in sorted(members, key=lambda user: user.full_name.lower())
             ],
         )
+
+
+class RoleRequest(CamelModel):
+    name: Annotated[str, AfterValidator(one_line), Field(min_length=1, max_length=100)]
+    description: Description = None
+    classification_ids: ClassificationIds

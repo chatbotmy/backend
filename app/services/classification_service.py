@@ -1,9 +1,11 @@
 """Klasifikasi dokumen. Dipakai juga sebagai izin akses pada peran (FR-ADMIN-001)."""
 
+from collections.abc import Sequence
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, InvalidInputError, NotFoundError
 from app.models import (
     AuditStatus,
     DocumentClassification,
@@ -82,3 +84,20 @@ def delete_classification(
         ip_address=ip_address,
         user=current.user,
     )
+
+
+def get_classifications(db: Session, ids: Sequence[int]) -> list[DocumentClassification]:
+    """Baris dikunci agar tidak dapat dihapus sampai transaksi selesai."""
+    rows = db.scalars(
+        select(DocumentClassification)
+        .where(DocumentClassification.classification_id.in_(ids))
+        .order_by(DocumentClassification.classification_id)
+        .with_for_update(read=True, key_share=True)
+    ).all()
+    if len(rows) != len(set(ids)):
+        raise InvalidInputError("Klasifikasi tidak ditemukan.", "classificationIds")
+    return list(rows)
+
+
+def format_names(rows: Sequence[DocumentClassification]) -> str:
+    return ", ".join(sorted(row.name for row in rows)) or "-"
