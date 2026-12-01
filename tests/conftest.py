@@ -8,13 +8,14 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy import URL, Engine, create_engine, select
 from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
+from app.models import AuditLog
 from app.seed import seed
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
@@ -81,6 +82,26 @@ def login(seeded: Session, client: TestClient):
         return client.post("/api/login", json={"username": username, "password": password})
 
     return _login
+
+
+@pytest.fixture
+def admin(login, client: TestClient) -> TestClient:
+    login("super_admin")
+    return client
+
+
+@pytest.fixture
+def audit(db: Session):
+    """Mengambil satu-satunya catatan audit untuk suatu aksi."""
+
+    def _audit(action: str) -> AuditLog:
+        (log,) = db.scalars(select(AuditLog).where(AuditLog.action == action))
+        assert log.username_snapshot == "super_admin"
+        assert log.ip_address == "testclient"
+        assert log.status == "BERHASIL"
+        return log
+
+    return _audit
 
 
 @pytest.fixture

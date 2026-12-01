@@ -57,3 +57,6 @@ def require_types(*allowed: UserType) -> Callable[..., CurrentUser]:
         return current
 
     return dependency
+
+
+Admin = Annotated[CurrentUser, Depends(require_types(UserType.ADMINISTRATOR))]

@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app.controllers import (
     auth_controller,
     chat_controller,
+    classification_controller,
     health_controller,
 )
 from app.core.body_limit import BodyLimitMiddleware
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     app.include_router(health_controller.router, prefix="/api")
     app.include_router(auth_controller.router, prefix="/api")
     app.include_router(chat_controller.router, prefix="/api")
+    app.include_router(classification_controller.router, prefix="/api")
     return app
 
 
