@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
-from app.core.dependencies import Admin, DbSession
+from app.core.dependencies import Admin, ClientIp, DbSession
 from app.schemas.admin import (
+    EmployeeCreateRequest,
     EmployeeListResponse,
     EmployeeResponse,
     Status,
@@ -42,3 +43,13 @@ def on_load_user_list(
     return EmployeeListResponse(
         items=[EmployeeResponse.from_user(user) for user in items], total=total
     )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, responses={409: {"model": MessageResponse}})
+def on_add_user(
+    body: EmployeeCreateRequest, db: DbSession, current: Admin, ip_address: ClientIp
+) -> EmployeeResponse:
+    user = user_service.add_employee(db, current, body, ip_address)
+    result = EmployeeResponse.from_user(user)
+    db.commit()
+    return result

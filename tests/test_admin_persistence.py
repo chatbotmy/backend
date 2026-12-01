@@ -60,6 +60,13 @@ def test_peran(real_admin, logged):
 
 def test_karyawan(real_admin, logged):
     assert len(names(real_admin, "users")) == 6
+    role_id = real_admin.get("/api/admin/users").json()["items"][0]["roleId"]
+    fields = {"name": "Baru", "email": "baru@company.com", "roleId": role_id}
+    account = fields | {"username": "akun_baru", "password": "Awal12345"}
+    response = real_admin.post("/api/admin/users", json=account)
+    assert response.status_code == 201
+    assert "Baru" in names(real_admin, "users")
+    assert logged("USER_CREATED") == 1
 
 
 def test_klasifikasi_yang_sedang_dipakai_tidak_bisa_dihapus_bersamaan(real_admin, real_engine):

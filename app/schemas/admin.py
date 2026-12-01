@@ -1,14 +1,19 @@
 """Bentuk request dan response administrasi, mengikuti store admin di frontend."""
 
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, SecretStr
 
+from app.core.security import is_valid_password
 from app.models import ClassificationLevel, DocumentClassification, Role, User
 from app.schemas.auth import CamelModel
-from app.schemas.common import ClassificationIds, Description, initials, one_line
+from app.schemas.common import BodyId, ClassificationIds, Description, initials, one_line
+
+USERNAME_REGEX = re.compile(r"[a-zA-Z0-9_]{4,15}")
+EMAIL_REGEX = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 
 Level = Literal["Low", "Medium", "High", "Critical"]
 Status = Literal["Aktif", "Nonaktif"]
@@ -124,3 +129,35 @@ class EmployeeResponse(CamelModel):
 class EmployeeListResponse(CamelModel):
     items: list[EmployeeResponse]
     total: int
+
+
+def check_pattern(pattern: re.Pattern[str], message: str) -> AfterValidator:
+    def check(value: str) -> str:
+        value = value.strip()
+        if not pattern.fullmatch(value):
+            raise ValueError(message)
+        return value
+
+    return AfterValidator(check)
+
+
+def check_password(value: SecretStr) -> SecretStr:
+    if not is_valid_password(value.get_secret_value()):
+        raise ValueError("Password minimal 8 karakter dengan kombinasi huruf dan angka")
+    return value
+
+
+class EmployeeFields(CamelModel):
+    name: Annotated[str, AfterValidator(one_line), Field(min_length=1, max_length=150)]
+    email: Annotated[
+        str, check_pattern(EMAIL_REGEX, "Format email tidak valid"), Field(max_length=254)
+    ]
+    role_id: BodyId
+    department: Annotated[str, AfterValidator(one_line), Field(max_length=100)] | None = None
+
+
+class EmployeeCreateRequest(EmployeeFields):
+    username: Annotated[
+        str, check_pattern(USERNAME_REGEX, "Username wajib 4-15 karakter huruf, angka, underscore")
+    ]
+    password: Annotated[SecretStr, AfterValidator(check_password)]
