@@ -19,7 +19,7 @@ from app.core.database import get_db
 from app.main import app
 from app.models import AuditLog
 from app.seed import seed
-from app.services import embedding
+from app.services import embedding, indexing_service
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
 
@@ -144,12 +144,14 @@ def real_login(real_engine: Engine):
 
     app.dependency_overrides[get_db] = sessions
     with TestClient(app) as client:
+        app.dependency_overrides[indexing_service.get_index_engine] = lambda: real_engine
 
         def _login(username: str) -> TestClient:
             client.post("/api/login", json={"username": username, "password": TEST_PASSWORD})
             return client
 
         yield _login
+        indexing_service.wait_for_jobs()
     app.dependency_overrides.clear()
 
 
@@ -185,3 +187,15 @@ def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> FakeEmbedder:
     app.dependency_overrides[embedding.get_embedder] = lambda: fake
     yield fake
     app.dependency_overrides.pop(embedding.get_embedder, None)
+
+
+@pytest.fixture(autouse=True)
+def no_index_engine():
+    """Indeks memakai koneksi sendiri, sehingga hanya boleh diuji dengan real_engine."""
+
+    def forbidden():
+        raise AssertionError("Gunakan fixture real_login untuk menguji indeks")
+
+    app.dependency_overrides.setdefault(indexing_service.get_index_engine, forbidden)
+    yield
+    app.dependency_overrides.pop(indexing_service.get_index_engine, None)

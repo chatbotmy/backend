@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, SecretStr
 
 from app.core.security import is_valid_password
-from app.models import ClassificationLevel, Document, DocumentClassification, Role, User
+from app.models import ClassificationLevel, Document, DocumentClassification, IndexJob, Role, User
 from app.schemas.auth import CamelModel
 from app.schemas.common import BodyId, ClassificationIds, Description, initials, one_line
 
@@ -205,3 +205,23 @@ class DocumentUploadFields(CamelModel):
 
 class DocumentUpdateRequest(CamelModel):
     classification_ids: Annotated[ClassificationIds, Field(min_length=1)]
+
+
+class IndexJobResponse(CamelModel):
+    job_id: uuid.UUID
+    status: str
+    documents_processed: int
+    error_message: str | None
+    started_at: datetime
+    finished_at: datetime | None
+
+    @classmethod
+    def from_job(cls, job: IndexJob) -> "IndexJobResponse":
+        return cls(
+            job_id=job.job_id,
+            status=job.status,
+            documents_processed=job.documents_processed,
+            error_message=job.error_message,
+            started_at=job.started_at,
+            finished_at=job.finished_at,
+        )
