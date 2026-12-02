@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.main import app
 from app.models import (
     AuditLog,
@@ -22,7 +21,8 @@ from app.models import (
     User,
 )
 from app.services import rag_service
-from app.services.rag_service import STUB_ANSWER, Answer, AnswerUnavailableError, Source
+from app.services.rag_service import NOT_FOUND_ANSWER as STUB_ANSWER
+from app.services.rag_service import Answer, AnswerUnavailableError, Source
 
 UNKNOWN = uuid.UUID(int=0)
 ROUTES = [
@@ -319,7 +319,7 @@ def test_setiap_pertanyaan_tercatat_satu_kali(karyawan, seeded):
     assert log.detail == "Teks kueri"
     assert log.documents == []
     assert log.ip_address == "testclient"
-    assert log.status == AuditStatus.BERHASIL
+    assert log.status == AuditStatus.WARNING
 
 
 def test_membuka_riwayat_tidak_memicu_kueri(karyawan, seeded):
@@ -429,12 +429,11 @@ def test_sitasi_tetap_tampil_setelah_dokumen_dihapus(karyawan, seeded, generator
     assert message["sources"] == [{"documentName": "Panduan.pdf", "similarityScore": 1.0}]
 
 
-def test_penyusun_jawaban_menerima_pertanyaan_bersih_dan_pengguna(karyawan, seeded, generator):
+def test_penyusun_jawaban_menerima_pertanyaan_bersih(karyawan, seeded, generator):
     calls = []
-    generator(lambda question, user_id: calls.append((question, user_id)) or Answer("J"))
+    generator(lambda question, hits: calls.append((question, list(hits))) or Answer("J"))
     ask(karyawan, "  cu\x00ti ")
-    user_id = seeded.scalar(select(User.user_id).where(User.username == "karyawan_user"))
-    assert calls == [("cuti", user_id)]
+    assert calls == [("cuti", [])]
 
 
 def test_tidak_ada_transaksi_terbuka_selama_jawaban_disusun(karyawan, seeded, generator):
@@ -502,16 +501,6 @@ def test_waktu_respons_hanya_mengukur_penyusunan_jawaban(karyawan, generator):
     assert 50 <= ask(karyawan).json()["message"]["responseTimeMs"] < 1000
 
 
-def test_jawaban_sementara_tidak_dipakai_di_production(karyawan, seeded, monkeypatch):
-    monkeypatch.setattr(get_settings(), "app_env", "production")
-    monkeypatch.setattr(get_settings(), "app_origins", ["https://scca.test"])
-    response = karyawan.post(
-        "/api/chat", json={"question": "Halo"}, headers={"Origin": "https://scca.test"}
-    )
-    assert response.status_code == 503
-    assert STUB_ANSWER not in response.text
-
-
 def test_data_benar_benar_tersimpan_antar_koneksi(real_client, real_engine, generator):
     body = ask(real_client).json()
     message_id = body["message"]["messageId"]
@@ -526,7 +515,7 @@ def test_data_benar_benar_tersimpan_antar_koneksi(real_client, real_engine, gene
         assert message_row(db, message_id).feedback_rating == FeedbackRating.LIKE
         assert message_row(db, message_id).answer_text == STUB_ANSWER
         statuses = [log.status for log in logs(db, "QUERY")]
-        assert statuses == [AuditStatus.BERHASIL, AuditStatus.GAGAL]
+        assert statuses == [AuditStatus.WARNING, AuditStatus.GAGAL]
     real_client.delete(f"/api/chat/history/{body['historyId']}")
     with Session(real_engine) as db:
         assert count(db, ChatHistory) == 0

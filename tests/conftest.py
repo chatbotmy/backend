@@ -6,10 +6,12 @@ import uuid
 import zlib
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import URL, Engine, create_engine, select
 from sqlalchemy.orm import Session
 
@@ -19,7 +21,7 @@ from app.core.database import get_db
 from app.main import app
 from app.models import AuditLog
 from app.seed import seed
-from app.services import embedding, indexing_service
+from app.services import embedding, indexing_service, llm_client
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
 
@@ -199,3 +201,29 @@ def no_index_engine():
     app.dependency_overrides.setdefault(indexing_service.get_index_engine, forbidden)
     yield
     app.dependency_overrides.pop(indexing_service.get_index_engine, None)
+
+
+class FakeLlm:
+    """LLM tiruan. Jaringan sungguhan tidak pernah dipakai di test."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.responses: list[httpx.Response] = []
+
+    def reply(self, content: str, status: int = 200) -> None:
+        body = {"choices": [{"message": {"content": content}}]}
+        self.responses.append(httpx.Response(status, json=body))
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if not self.responses:
+            raise AssertionError("LLM dipanggil tanpa jawaban yang disiapkan")
+        return self.responses.pop(0)
+
+
+@pytest.fixture(autouse=True)
+def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLlm:
+    fake = FakeLlm()
+    monkeypatch.setattr(get_settings(), "llm_api_key", SecretStr("kunci-uji-rahasia"))
+    monkeypatch.setattr(llm_client, "get_transport", lambda: httpx.MockTransport(fake.handle))
+    return fake

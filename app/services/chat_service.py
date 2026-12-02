@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app.models import AuditStatus, ChatMessage
-from app.services import audit_service, history_service
+from app.services import audit_service, history_service, retrieval_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import CurrentUser
+from app.services.embedding import Embedder
 from app.services.rag_service import Answer, AnswerGenerator, AnswerUnavailableError
+from app.services.retrieval_service import Hit
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,7 @@ def ask(
     current: CurrentUser,
     question: str,
     history_id: uuid.UUID | None,
+    embedder: Embedder,
     generate: AnswerGenerator,
     ip_address: str,
 ) -> ChatMessage:
@@ -43,10 +46,11 @@ def ask(
     if message is None:
         raise HistoryNotFoundError
     history_id, message_id = message.history_id, message.message_id
+    hits = _retrieve(db, user_id, question, embedder)
     db.commit()
 
     started = time.monotonic()
-    answer = _generate(generate, question, user_id)
+    answer = None if hits is None else _generate(generate, question, hits)
     elapsed_ms = round((time.monotonic() - started) * 1000)
 
     _record_query(db, current, question, answer, ip_address)
@@ -58,9 +62,20 @@ def ask(
     return message
 
 
-def _generate(generate: AnswerGenerator, question: str, user_id: uuid.UUID) -> Answer | None:
+def _retrieve(
+    db: Session, user_id: uuid.UUID, question: str, embedder: Embedder
+) -> list[Hit] | None:
     try:
-        return generate(question, user_id)
+        with db.begin_nested():
+            return retrieval_service.retrieve(db, user_id, question, embedder)
+    except Exception as error:
+        logger.error("Galat %s saat mencari dokumen", type(error).__name__)
+    return None
+
+
+def _generate(generate: AnswerGenerator, question: str, hits: list[Hit]) -> Answer | None:
+    try:
+        return generate(question, hits)
     except AnswerUnavailableError:
         logger.warning("Layanan jawaban tidak tersedia")
     except Exception as error:
@@ -76,12 +91,18 @@ def _record_query(
     audit_service.record(
         db,
         AuditAction.QUERY,
-        AuditStatus.BERHASIL if answer else AuditStatus.GAGAL,
+        _status(answer),
         detail=question,
         ip_address=ip_address,
         user=current.user,
         documents=list(dict.fromkeys(names)),
     )
+
+
+def _status(answer: Answer | None) -> AuditStatus:
+    if answer is None:
+        return AuditStatus.GAGAL
+    return AuditStatus.BERHASIL if answer.found else AuditStatus.WARNING
 
 
 def delete_history(
