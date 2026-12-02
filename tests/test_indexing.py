@@ -278,3 +278,18 @@ def test_koneksi_pekerja_ditutup(admin_client, upload, real_engine):
             )
         )
     assert busy == 0
+
+
+def test_daftar_proses_indeks(admin_client, upload):
+    upload("a.txt", b"Isi.")
+    run_index(admin_client)
+    run_index(admin_client)
+    items = admin_client.get("/api/admin/index-jobs").json()
+    assert [item["documentsProcessed"] for item in items] == [0, 1]
+    assert all(item["status"] == "SUCCESS" for item in items)
+    assert len(admin_client.get("/api/admin/index-jobs?limit=1").json()) == 1
+
+
+@pytest.mark.parametrize("limit", [0, 101, "x"])
+def test_batas_daftar_tidak_valid(admin_client, limit):
+    assert admin_client.get(f"/api/admin/index-jobs?limit={limit}").status_code == 422

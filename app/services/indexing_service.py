@@ -192,3 +192,14 @@ def _index_document(connection: Connection, document_id: uuid.UUID, embedder: Em
 def wait_for_jobs(timeout: float = 30) -> None:
     while _threads:
         _threads.pop().join(timeout)
+
+
+def list_jobs(db: Session, limit: int) -> list[IndexJob]:
+    return list(
+        db.scalars(
+            select(IndexJob)
+            .order_by(IndexJob.started_at.desc(), IndexJob.job_id)
+            .limit(limit)
+            .execution_options(populate_existing=True)
+        )
+    )
