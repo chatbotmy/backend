@@ -6,6 +6,7 @@ Backend API Sistem Chatbot Cerdas & Aman (SCCA), tugas besar Implementasi dan Pe
 
 - Python 3.13, FastAPI, SQLAlchemy, Alembic
 - PostgreSQL 17 dengan pgvector
+- fastembed untuk embedding, LLM lewat OpenRouter
 - pytest dan ruff
 
 ## Menjalankan
@@ -13,12 +14,13 @@ Backend API Sistem Chatbot Cerdas & Aman (SCCA), tugas besar Implementasi dan Pe
 Prasyarat: Python 3.13 dan Docker Desktop yang sedang berjalan.
 
 ```bash
-cp .env.example .env          # lalu isi POSTGRES_PASSWORD, SEED_PASSWORD, dan JWT_SECRET
+cp .env.example .env          # lalu isi POSTGRES_PASSWORD, SEED_PASSWORD, JWT_SECRET, dan LLM_API_KEY
 docker compose up -d --wait
 
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev]'
+python -m app.services.embedding   # mengunduh model embedding sekitar 1 GB, cukup sekali
 
 alembic upgrade head
 python -m app.seed
@@ -83,7 +85,7 @@ Seluruh endpoint hanya untuk karyawan. Administrator dan auditor mendapat 403, d
 | `DELETE /api/chat/history/{id}` | Menghapus percakapan |
 | `PUT /api/chat/messages/{id}/feedback` | Umpan balik `rating`: `up`, `down`, atau `null` untuk membatalkan |
 
-- Jawaban masih sementara dan tanpa sitasi, karena pencarian dokumen dan LLM belum terhubung. Di `APP_ENV=production`, jawaban sementara tidak dipakai dan API mengembalikan 503.
+- Jawaban disusun dari dokumen yang boleh dibaca pengguna. Penjelasan lengkap ada di bagian Jawaban dan pengindeksan.
 - Percakapan milik orang lain menghasilkan 404, sama seperti percakapan yang tidak ada.
 - Pertanyaan disimpan sebelum dijawab. Jika penyusunan jawaban gagal, API mengembalikan 503 beserta `historyId` dan `messageId`, dan `answer` pada riwayat bernilai `null`.
 - Teks setiap pertanyaan dicatat di audit (NFR-SEC-007). Catatan itu tetap ada setelah percakapan dihapus.
@@ -91,7 +93,6 @@ Seluruh endpoint hanya untuk karyawan. Administrator dan auditor mendapat 403, d
 
 Keterbatasan yang diketahui:
 
-- Belum ada batas jumlah pertanyaan per pengguna.
 - Server memproses paling banyak 40 permintaan sekaligus. Permintaan lain menunggu jika semuanya sedang menyusun jawaban.
 
 ## Administrasi
@@ -116,6 +117,8 @@ Seluruh endpoint hanya untuk administrator. Karyawan dan auditor mendapat 403, d
 | `GET /api/admin/documents/{id}/file` | Mengunduh berkas untuk pratinjau |
 | `PUT /api/admin/documents/{id}` | Mengubah klasifikasi dokumen |
 | `DELETE /api/admin/documents/{id}` | Menghapus dokumen beserta berkasnya |
+| `POST /api/admin/documents/index` | Mengindeks dokumen baru atau yang gagal sebelumnya |
+| `GET /api/admin/index-jobs` | Riwayat dan status proses indeks |
 
 - Izin akses pada peran adalah klasifikasi dokumen, sehingga tidak ada endpoint izin terpisah.
 - Perubahan izin, peran, dan klasifikasi langsung berlaku, termasuk pada sesi yang sedang berjalan.
@@ -127,10 +130,29 @@ Seluruh endpoint hanya untuk administrator. Karyawan dan auditor mendapat 403, d
 
 Keterbatasan yang diketahui:
 
-- Dokumen baru berstatus `PENDING`. Pengindeksan belum dibuat.
 - Peran yang pernah dipakai akun terhapus tidak dapat dihapus, karena akun itu masih tercatat pada perannya.
 - Reset password oleh administrator belum ada.
 - Isi berkas tidak dipindai antivirus.
+
+## Jawaban dan pengindeksan
+
+![Alur RAG](docs/rag-flow.svg)
+
+- Teks dokumen dibaca di proses terpisah dengan batas waktu, lalu dipotong per kalimat sampai 80 token. Potongan kecil membuat pencarian lebih tepat.
+- Embedding dibuat di server dengan `paraphrase-multilingual-mpnet-base-v2`, sehingga isi dokumen tidak dikirim keluar untuk embedding. Model disimpan di `EMBEDDING_CACHE_DIR`.
+- Pencarian hanya mencakup dokumen yang boleh dibaca pengguna. Filter hak akses berada di query database, sebelum potongan diurutkan berdasarkan kemiripan.
+- Hanya potongan yang relevan, beserta potongan di sebelahnya, yang dikirim ke LLM. Email, nomor telepon, dan NIK disamarkan lebih dulu.
+- LLM dipanggil lewat OpenRouter dengan `zdr: true` dan `data_collection: deny`, sehingga hanya provider yang tidak menyimpan data yang dipakai.
+- Jawaban hanya diterima jika mengutip dokumen dengan nomor `[n]`. Nomor itu sesuai urutan `sources` pada respons. Selain itu, pengguna mendapat jawaban "tidak menemukan informasi".
+- Pertanyaan tentang dokumen yang tidak boleh dibaca juga dijawab "tidak menemukan informasi", tanpa menyebut bahwa dokumen itu ada.
+- Setiap pengguna dibatasi 3 pertanyaan yang diproses sekaligus dan `MAX_QUESTIONS_PER_HOUR` pertanyaan per jam.
+
+Keterbatasan yang diketahui:
+
+- Pencarian hanya memakai pertanyaan terakhir, belum memakai isi percakapan sebelumnya.
+- Audit mencatat nama dokumen yang dikutip, belum mencatat potongan mana yang dikutip.
+- Jawaban lama di riwayat tetap terlihat walaupun hak akses ke dokumennya sudah dicabut.
+- Proses indeks berjalan di dalam server. Jika server berhenti, proses yang terputus ditandai gagal saat indeks dijalankan lagi.
 
 ## Akun demo
 

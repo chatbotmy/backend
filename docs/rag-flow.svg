@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1370 768" width="1370" height="768" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"><title id="t">Alur RAG SCCA</title><desc id="d">Urutan pengindeksan dokumen dan penyusunan jawaban, beserta hasil saat sebuah pemeriksaan gagal.</desc><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569"/></marker></defs><rect width="1370" height="768" fill="#fff"/>
+<text x="40" y="44" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Mengindeks dokumen</text>
+<rect x="40" y="70" width="330" height="62" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="205.0" y="106.0" font-size="14" font-weight="600" fill="#1e3a8a" text-anchor="middle">POST /api/admin/documents/index</text>
+<path d="M205.0 132L205.0 170" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="40" y="170" width="330" height="62" rx="8" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+<text x="205.0" y="196.5" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">Tidak ada indeks yang berjalan?</text>
+<text x="205.0" y="215.5" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">kunci di database</text>
+<path d="M370 201.0L420 201.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="395.0" y="194.0" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">tidak</text>
+<rect x="420" y="170" width="230" height="62" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="535.0" y="206.0" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">409</text>
+<path d="M205.0 232L205.0 270" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="213.0" y="255.0" font-size="12" font-weight="400" fill="#475569" text-anchor="start">ya</text>
+<rect x="40" y="270" width="330" height="62" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="205.0" y="296.5" font-size="14" font-weight="600" fill="#4c1d95" text-anchor="middle">Pilih dokumen PENDING, FAILED,</text>
+<text x="205.0" y="315.5" font-size="12.5" font-weight="400" fill="#4c1d95" text-anchor="middle">atau berasal dari model lama</text>
+<path d="M205.0 332L205.0 370" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="40" y="370" width="330" height="62" rx="8" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+<text x="205.0" y="396.5" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">Teks berhasil dibaca?</text>
+<text x="205.0" y="415.5" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">proses terpisah, batas waktu</text>
+<path d="M370 401.0L420 401.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="395.0" y="394.0" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">tidak</text>
+<rect x="420" y="370" width="230" height="62" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="535.0" y="396.5" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">Dokumen FAILED</text>
+<text x="535.0" y="415.5" font-size="12.5" font-weight="400" fill="#7f1d1d" text-anchor="middle">dokumen lain tetap jalan</text>
+<path d="M205.0 432L205.0 470" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="213.0" y="455.0" font-size="12" font-weight="400" fill="#475569" text-anchor="start">ya</text>
+<rect x="40" y="470" width="330" height="62" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="205.0" y="496.5" font-size="14" font-weight="600" fill="#4c1d95" text-anchor="middle">Potong per kalimat, maks 80 token</text>
+<text x="205.0" y="515.5" font-size="12.5" font-weight="400" fill="#4c1d95" text-anchor="middle">satu kalimat berulang</text>
+<path d="M205.0 532L205.0 570" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="40" y="570" width="330" height="62" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="205.0" y="596.5" font-size="14" font-weight="600" fill="#4c1d95" text-anchor="middle">Embedding lokal (fastembed)</text>
+<text x="205.0" y="615.5" font-size="12.5" font-weight="400" fill="#4c1d95" text-anchor="middle">isi dokumen tidak keluar server</text>
+<path d="M205.0 632L205.0 670" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="40" y="670" width="330" height="62" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="205.0" y="696.5" font-size="14" font-weight="600" fill="#14532d" text-anchor="middle">Ganti potongan lama, INDEXED</text>
+<text x="205.0" y="715.5" font-size="12.5" font-weight="400" fill="#14532d" text-anchor="middle">dalam satu transaksi</text>
+<text x="720" y="44" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Menjawab pertanyaan</text>
+<rect x="720" y="70" width="330" height="62" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="885.0" y="106.0" font-size="14" font-weight="600" fill="#1e3a8a" text-anchor="middle">POST /api/chat</text>
+<path d="M885.0 132L885.0 170" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="720" y="170" width="330" height="62" rx="8" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+<text x="885.0" y="196.5" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">Masih dalam batas pertanyaan?</text>
+<text x="885.0" y="215.5" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">3 sekaligus, 60 per jam</text>
+<path d="M1050 201.0L1100 201.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="1075.0" y="194.0" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">tidak</text>
+<rect x="1100" y="170" width="230" height="62" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="1215.0" y="206.0" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">429</text>
+<path d="M885.0 232L885.0 270" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="893.0" y="255.0" font-size="12" font-weight="400" fill="#475569" text-anchor="start">ya</text>
+<rect x="720" y="270" width="330" height="62" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="885.0" y="296.5" font-size="14" font-weight="600" fill="#4c1d95" text-anchor="middle">Cari potongan paling mirip</text>
+<text x="885.0" y="315.5" font-size="12.5" font-weight="400" fill="#4c1d95" text-anchor="middle">hanya dokumen yang boleh dibaca</text>
+<path d="M885.0 332L885.0 370" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="720" y="370" width="330" height="62" rx="8" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+<text x="885.0" y="406.0" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">Ada potongan yang cukup mirip?</text>
+<path d="M1050 401.0L1100 401.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="1075.0" y="394.0" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">tidak</text>
+<rect x="1100" y="370" width="230" height="62" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="1215.0" y="396.5" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">Tidak ditemukan</text>
+<text x="1215.0" y="415.5" font-size="12.5" font-weight="400" fill="#7f1d1d" text-anchor="middle">LLM tidak dipanggil</text>
+<path d="M885.0 432L885.0 470" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="893.0" y="455.0" font-size="12" font-weight="400" fill="#475569" text-anchor="start">ya</text>
+<rect x="720" y="470" width="330" height="62" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="885.0" y="496.5" font-size="14" font-weight="600" fill="#4c1d95" text-anchor="middle">Samarkan email, telepon, NIK</text>
+<text x="885.0" y="515.5" font-size="12.5" font-weight="400" fill="#4c1d95" text-anchor="middle">lalu kirim ke OpenRouter (ZDR)</text>
+<path d="M885.0 532L885.0 570" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<rect x="720" y="570" width="330" height="62" rx="8" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+<text x="885.0" y="606.0" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">Jawaban mengutip dokumen [n]?</text>
+<path d="M1050 601.0L1100 601.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="1075.0" y="594.0" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">tidak</text>
+<rect x="1100" y="570" width="230" height="62" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="1215.0" y="596.5" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">Tidak ditemukan</text>
+<text x="1215.0" y="615.5" font-size="12.5" font-weight="400" fill="#7f1d1d" text-anchor="middle">audit: QUERY WARNING</text>
+<path d="M885.0 632L885.0 670" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none"/>
+<text x="893.0" y="655.0" font-size="12" font-weight="400" fill="#475569" text-anchor="start">ya</text>
+<rect x="720" y="670" width="330" height="62" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="885.0" y="696.5" font-size="14" font-weight="600" fill="#14532d" text-anchor="middle">Jawaban dan sitasi</text>
+<text x="885.0" y="715.5" font-size="12.5" font-weight="400" fill="#14532d" text-anchor="middle">audit: QUERY BERHASIL</text>
+</svg>
