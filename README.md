@@ -44,7 +44,7 @@ Test memakai database `chatbot_test`, yang dibuat otomatis saat container pertam
 | `app/controllers` | Endpoint API (Control pada DPPL) |
 | `app/models` | Entity database |
 | `app/schemas` | Bentuk request dan response |
-| `app/services` | Logika autentikasi, percakapan, audit, dan hak akses |
+| `app/services` | Logika autentikasi, percakapan, administrasi, audit, dan hak akses |
 | `app/seed.py` | Data awal dan akun demo |
 | `migrations` | Migrasi Alembic |
 | `tests` | Pengujian otomatis |
@@ -93,6 +93,44 @@ Keterbatasan yang diketahui:
 
 - Belum ada batas jumlah pertanyaan per pengguna.
 - Server memproses paling banyak 40 permintaan sekaligus. Permintaan lain menunggu jika semuanya sedang menyusun jawaban.
+
+## Administrasi
+
+Seluruh endpoint hanya untuk administrator. Karyawan dan auditor mendapat 403, dan penolakannya tercatat di audit. Setiap perubahan juga tercatat di audit.
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/admin/classifications` | Daftar klasifikasi beserta jumlah dokumen |
+| `POST /api/admin/classifications` | Menambah klasifikasi |
+| `DELETE /api/admin/classifications/{id}` | Menghapus klasifikasi yang tidak dipakai dokumen |
+| `GET /api/admin/roles` | Daftar peran, izin, dan anggota |
+| `POST /api/admin/roles` | Menambah peran |
+| `PUT /api/admin/roles/{id}` | Mengubah peran dan izinnya |
+| `DELETE /api/admin/roles/{id}` | Menghapus peran yang tidak dipakai akun |
+| `GET /api/admin/users` | Daftar karyawan (`search`, `roleId`, `status`, `limit`, `offset`) |
+| `POST /api/admin/users` | Menambah karyawan |
+| `PUT /api/admin/users/{id}` | Mengubah data, peran, dan status karyawan |
+| `DELETE /api/admin/users/{id}` | Menghapus karyawan |
+| `GET /api/admin/documents` | Daftar dokumen (`search`, `classificationId`, `limit`, `offset`) |
+| `POST /api/admin/documents` | Mengunggah dokumen (`multipart/form-data`) |
+| `GET /api/admin/documents/{id}/file` | Mengunduh berkas untuk pratinjau |
+| `PUT /api/admin/documents/{id}` | Mengubah klasifikasi dokumen |
+| `DELETE /api/admin/documents/{id}` | Menghapus dokumen beserta berkasnya |
+
+- Izin akses pada peran adalah klasifikasi dokumen, sehingga tidak ada endpoint izin terpisah.
+- Perubahan izin, peran, dan klasifikasi langsung berlaku, termasuk pada sesi yang sedang berjalan.
+- Akun administrator dan auditor tidak dapat dilihat, ditambah, diubah, atau dihapus lewat API.
+- Menonaktifkan atau menghapus karyawan langsung mencabut semua sesinya. Akun terhapus disembunyikan, sedangkan riwayat percakapan dan jejak auditnya tetap ada. Username dan email akun terhapus tidak dapat dipakai lagi.
+- Dokumen yang diterima adalah PDF, DOCX, XLSX, dan TXT, maksimal `MAX_UPLOAD_MB`. Isi berkas diperiksa, dan dokumen bermakro atau terenkripsi ditolak.
+- Berkas disimpan di `DOCUMENT_STORAGE_DIR` dengan nama UUID, tidak dienkripsi. Folder ini tidak masuk Git dan perlu dicadangkan bersama database.
+- Body permintaan dibatasi 1 MB, kecuali unggah dokumen. Form unggah baru dibaca setelah login diperiksa.
+
+Keterbatasan yang diketahui:
+
+- Dokumen baru berstatus `PENDING`. Pengindeksan belum dibuat.
+- Peran yang pernah dipakai akun terhapus tidak dapat dihapus, karena akun itu masih tercatat pada perannya.
+- Reset password oleh administrator belum ada.
+- Isi berkas tidak dipindai antivirus.
 
 ## Akun demo
 

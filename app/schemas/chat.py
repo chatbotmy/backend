@@ -1,6 +1,5 @@
 """Bentuk request dan response percakapan, mengikuti chatStore di frontend."""
 
-import unicodedata
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -9,9 +8,9 @@ from pydantic import AfterValidator, StringConstraints
 
 from app.models import ChatHistory, ChatMessage, FeedbackRating
 from app.schemas.auth import CamelModel
+from app.schemas.common import remove_hidden
 
 MAX_QUESTION_LENGTH = 2000
-REMOVED_CATEGORIES = {"Cc", "Cf", "Cs"}
 RATINGS = {"up": FeedbackRating.LIKE, "down": FeedbackRating.DISLIKE}
 RATING_NAMES = {rating: name for name, rating in RATINGS.items()}
 
@@ -20,11 +19,7 @@ Rating = Literal["up", "down"]
 
 def clean_question(value: str) -> str:
     """Membuang karakter kontrol dan tak terlihat (DPPL 3.4 langkah 3)."""
-    cleaned = "".join(
-        char
-        for char in value
-        if char in "\n\t" or unicodedata.category(char) not in REMOVED_CATEGORIES
-    ).strip()
+    cleaned = remove_hidden(value)
     if not cleaned:
         raise ValueError("Pertanyaan kosong")
     return cleaned

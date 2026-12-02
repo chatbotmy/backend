@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 
 from app.models import User, UserType
+from app.schemas.common import initials
 
 ROLE_TYPES = {
     UserType.KARYAWAN: "user",
@@ -58,7 +59,7 @@ class UserResponse(CamelModel):
             department=user.department,
             role=user.role.role_name if user.role else ROLE_LABELS[user.user_type],
             role_type=ROLE_TYPES[user.user_type],
-            initial="".join(word[0] for word in user.full_name.split()[:2]).upper(),
+            initial=initials(user.full_name),
         )
 
 

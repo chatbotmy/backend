@@ -1,6 +1,7 @@
 """Konfigurasi aplikasi yang dibaca dari environment atau file .env."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr
@@ -24,6 +25,13 @@ class Settings(BaseSettings):
     app_origins: list[str] = []
 
     seed_password: SecretStr | None = None
+
+    document_storage_dir: Path = Path("storage/documents")
+    max_upload_mb: int = Field(default=25, gt=0)
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
 
     @property
     def is_production(self) -> bool:

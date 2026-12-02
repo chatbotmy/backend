@@ -1,19 +1,21 @@
 """Fixture bersama. Seluruh test memakai database terpisah berakhiran _test."""
 
 import os
+import uuid
 from collections.abc import Iterator
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy import URL, Engine, create_engine, select
 from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
+from app.models import AuditLog
 from app.seed import seed
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
@@ -22,6 +24,14 @@ TEST_PASSWORD = "Rahasia123"  # noqa: S105
 @pytest.fixture(autouse=True)
 def fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
+
+
+@pytest.fixture(autouse=True)
+def storage(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    """Test tidak pernah menulis ke folder penyimpanan yang sebenarnya."""
+    directory = tmp_path / "documents"
+    monkeypatch.setattr(get_settings(), "document_storage_dir", directory)
+    return directory
 
 
 @pytest.fixture(scope="session")
@@ -80,3 +90,66 @@ def login(seeded: Session, client: TestClient):
         return client.post("/api/login", json={"username": username, "password": password})
 
     return _login
+
+
+@pytest.fixture
+def admin(login, client: TestClient) -> TestClient:
+    login("super_admin")
+    return client
+
+
+@pytest.fixture
+def audit(db: Session):
+    """Mengambil satu-satunya catatan audit untuk suatu aksi."""
+
+    def _audit(action: str) -> AuditLog:
+        (log,) = db.scalars(select(AuditLog).where(AuditLog.action == action))
+        assert log.username_snapshot == "super_admin"
+        assert log.ip_address == "testclient"
+        assert log.status == "BERHASIL"
+        return log
+
+    return _audit
+
+
+@pytest.fixture
+def real_engine(engine: Engine, database_url: URL) -> Iterator[Engine]:
+    """Salinan database test sekali pakai, karena audit_logs tidak bisa dibersihkan."""
+    name = f"scca_{uuid.uuid4().hex[:12]}_test"
+    engine.dispose()
+    admin = create_engine(database_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.exec_driver_sql(f'CREATE DATABASE "{name}" TEMPLATE "{database_url.database}"')
+    copy = create_engine(database_url.set(database=name))
+    yield copy
+    copy.dispose()
+    with admin.connect() as connection:
+        connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
+    admin.dispose()
+
+
+@pytest.fixture
+def real_login(real_engine: Engine):
+    """Setiap request memakai koneksi sendiri, seperti saat aplikasi berjalan."""
+    with Session(real_engine) as db:
+        seed(db, TEST_PASSWORD)
+        db.commit()
+
+    def sessions() -> Iterator[Session]:
+        with Session(real_engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = sessions
+    with TestClient(app) as client:
+
+        def _login(username: str) -> TestClient:
+            client.post("/api/login", json={"username": username, "password": TEST_PASSWORD})
+            return client
+
+        yield _login
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def real_client(real_login) -> TestClient:
+    return real_login("karyawan_user")
