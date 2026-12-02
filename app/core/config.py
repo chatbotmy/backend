@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     document_storage_dir: Path = Path("storage/documents")
     max_upload_mb: int = Field(default=25, gt=0)
 
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    embedding_cache_dir: Path = Path("storage/models")
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024

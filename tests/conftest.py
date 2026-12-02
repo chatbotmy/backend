@@ -1,7 +1,9 @@
 """Fixture bersama. Seluruh test memakai database terpisah berakhiran _test."""
 
 import os
+import re
 import uuid
+import zlib
 from collections.abc import Iterator
 
 import pytest
@@ -17,6 +19,7 @@ from app.core.database import get_db
 from app.main import app
 from app.models import AuditLog
 from app.seed import seed
+from app.services import embedding
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
 
@@ -153,3 +156,32 @@ def real_login(real_engine: Engine):
 @pytest.fixture
 def real_client(real_login) -> TestClient:
     return real_login("karyawan_user")
+
+
+class FakeEmbedder:
+    """Embedding tiruan berbasis kata, agar test tidak memuat model 1 GB."""
+
+    model_name = "uji/kata"
+
+    def count_tokens(self, text: str) -> int:
+        return len(text.split())
+
+    def embed(self, texts):
+        return [self.vector(text) for text in texts]
+
+    @staticmethod
+    def vector(text: str) -> list[float]:
+        values = [0.0] * 768
+        values[0] = 0.001
+        for word in re.findall(r"\w+", text.lower()):
+            values[zlib.crc32(word.encode()) % 767 + 1] += 1.0
+        norm = sum(value * value for value in values) ** 0.5
+        return [value / norm for value in values]
+
+
+@pytest.fixture(autouse=True)
+def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> FakeEmbedder:
+    fake = FakeEmbedder()
+    app.dependency_overrides[embedding.get_embedder] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(embedding.get_embedder, None)
