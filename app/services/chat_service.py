@@ -4,10 +4,14 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditStatus, ChatMessage
+from app.core.config import get_settings
+from app.core.exceptions import AppError
+from app.models import AuditLog, AuditStatus, ChatHistory, ChatMessage
 from app.services import audit_service, history_service, retrieval_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import CurrentUser
@@ -16,10 +20,15 @@ from app.services.rag_service import Answer, AnswerGenerator, AnswerUnavailableE
 from app.services.retrieval_service import Hit
 
 logger = logging.getLogger(__name__)
+MAX_IN_FLIGHT = 3
 
 
 class HistoryNotFoundError(Exception):
     pass
+
+
+class TooManyQuestionsError(AppError):
+    status_code = 429
 
 
 @dataclass
@@ -42,6 +51,7 @@ def ask(
     Pemanggil wajib commit, termasuk saat gagal, agar audit tersimpan.
     """
     user_id = current.user.user_id
+    _check_limits(db, user_id)
     message = history_service.add_question(db, user_id, history_id, question)
     if message is None:
         raise HistoryNotFoundError
@@ -60,6 +70,38 @@ def ask(
     if message is None:
         raise HistoryNotFoundError
     return message
+
+
+def _check_limits(db: Session, user_id: uuid.UUID) -> None:
+    """Kunci per pengguna mencegah lonjakan paralel lolos sebelum pertanyaan tercatat."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"chat:{user_id}", 0))))
+    settings = get_settings()
+    window = timedelta(seconds=settings.llm_timeout_seconds + 30)
+    in_flight = db.scalar(
+        select(func.count())
+        .select_from(ChatMessage)
+        .join(ChatHistory, ChatHistory.history_id == ChatMessage.history_id)
+        .where(
+            ChatHistory.user_id == user_id,
+            ChatMessage.answer_text.is_(None),
+            ChatMessage.created_at > func.clock_timestamp() - window,
+        )
+    )
+    if in_flight >= MAX_IN_FLIGHT:
+        raise TooManyQuestionsError(
+            "Masih ada pertanyaan yang sedang diproses. Coba lagi sebentar."
+        )
+    asked = db.scalar(
+        select(func.count())
+        .select_from(AuditLog)
+        .where(
+            AuditLog.user_id == user_id,
+            AuditLog.action == AuditAction.QUERY,
+            AuditLog.created_at > func.now() - timedelta(hours=1),
+        )
+    )
+    if asked >= settings.max_questions_per_hour:
+        raise TooManyQuestionsError("Batas pertanyaan per jam tercapai. Coba lagi nanti.")
 
 
 def _retrieve(

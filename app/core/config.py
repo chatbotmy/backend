@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30, gt=0)
     retrieval_top_k: int = Field(default=6, gt=0, le=20)
     retrieval_min_similarity: float = Field(default=0.25, ge=-1, le=1)
+    max_questions_per_hour: int = Field(default=60, gt=0)
 
     @property
     def max_upload_bytes(self) -> int:

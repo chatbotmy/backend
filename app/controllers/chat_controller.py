@@ -42,7 +42,14 @@ def history_not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Percakapan tidak ditemukan.")
 
 
-@router.post("", responses={**NOT_FOUND, 503: {"model": QuestionFailedResponse}})
+@router.post(
+    "",
+    responses={
+        **NOT_FOUND,
+        429: {"model": MessageResponse},
+        503: {"model": QuestionFailedResponse},
+    },
+)
 def on_send_question(
     body: QuestionRequest,
     db: DbSession,
