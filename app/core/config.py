@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     retrieval_min_similarity: float = Field(default=0.25, ge=-1, le=1)
     max_questions_per_hour: int = Field(default=60, gt=0)
 
+    audit_retention_days: int = Field(default=365, ge=30)
+
     @model_validator(mode="after")
     def check_app_role(self) -> "Settings":
         if (self.app_db_user is None) != (self.app_db_password is None):
