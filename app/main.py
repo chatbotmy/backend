@@ -23,7 +23,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="SCCA Backend",
         description="API Sistem Chatbot Cerdas & Aman",
-        version="0.5.0",
+        version="0.6.0",
     )
     register_error_handlers(app)
     app.add_middleware(BodyLimitMiddleware)
