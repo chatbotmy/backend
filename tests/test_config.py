@@ -1,5 +1,7 @@
 """Pemisahan kredensial pemilik database dan role aplikasi."""
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -51,3 +53,21 @@ def test_production_dengan_role_aplikasi():
         **BASE, app_env="production", app_db_user="scca_api", app_db_password=APP_PASSWORD
     )
     assert settings.database_url.username == "scca_api"
+
+
+def from_file(tmp_path: Path, content: str) -> Settings:
+    path = tmp_path / ".env"
+    path.write_text(f"POSTGRES_PASSWORD=x\nJWT_SECRET={'x' * 32}\n{content}")
+    return Settings(_env_file=path)
+
+
+def test_nilai_kosong_di_env_dianggap_tidak_diisi(tmp_path):
+    settings = from_file(tmp_path, "LLM_API_KEY=\nSEED_PASSWORD=\nAPP_DB_USER=\nAPP_DB_PASSWORD=\n")
+    assert settings.llm_api_key is None
+    assert settings.seed_password is None
+    assert settings.database_url.username == settings.postgres_user
+
+
+def test_password_role_aplikasi_kosong_ditolak(tmp_path):
+    with pytest.raises(ValidationError, match="harus diisi bersamaan"):
+        from_file(tmp_path, "APP_DB_USER=scca_api\nAPP_DB_PASSWORD=\n")
