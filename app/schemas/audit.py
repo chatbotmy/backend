@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
+from pydantic import Field
+
 from app.models import AuditLog, AuditStatus
 from app.schemas.auth import CamelModel
 
@@ -56,3 +58,58 @@ class AuditLogListResponse(CamelModel):
     items: list[AuditLogItem]
     total: int
     counts: AuditCounts
+
+
+class DatabaseMetric(CamelModel):
+    status: Literal["Online"]
+    latency_ms: float
+
+
+class VectorDbMetric(CamelModel):
+    status: Literal["Healthy", "Degraded", "Empty"]
+    embedding_model: str
+    chunks: int
+    stale_chunks: int
+
+
+class LlmMetric(CamelModel):
+    status: Literal["Running", "Degraded", "Error", "Not configured"]
+    model: str
+    recent_queries: int
+    recent_failures: int
+
+
+class ResponseTimeMetric(CamelModel):
+    average_ms: int | None
+    p95_ms: int | None
+    samples: int
+
+
+class DocumentMetric(CamelModel):
+    total: int
+    indexed: int
+    pending: int
+    indexing: int
+    failed: int
+
+
+class ActivityMetric(CamelModel):
+    questions: int
+    answered: int
+    not_found: int
+    failed: int
+    likes: int
+    dislikes: int
+    access_denied: int
+    failed_logins: int
+
+
+class MetricsResponse(CamelModel):
+    generated_at: datetime
+    active_users: int
+    database: DatabaseMetric
+    vector_db: VectorDbMetric
+    llm: LlmMetric
+    response_time: ResponseTimeMetric
+    documents: DocumentMetric
+    last24h: ActivityMetric = Field(alias="last24h")
