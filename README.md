@@ -28,9 +28,13 @@ python -m app.seed
 python -m app
 ```
 
+Jika backend berada di belakang reverse proxy, isi `TRUSTED_PROXIES` dengan alamat proxy itu, misalnya `["172.18.0.0/16"]`. Hanya dari alamat tersebut header `X-Forwarded-For` dibaca, sehingga IP klien di audit dan pembatas login adalah IP asli.
+
 Migrasi, `app.db_roles`, dan retensi audit memakai `POSTGRES_USER` sebagai pemilik database. Aplikasi sendiri memakai `APP_DB_USER`, yang tidak dapat mengubah struktur tabel atau log audit. Jika `APP_DB_USER` dikosongkan, aplikasi memakai pemilik database. Mode production menolak keadaan itu.
 
 Dokumentasi API: http://127.0.0.1:8001/docs
+
+Panduan menghubungkan frontend Vue ada di [docs/integrasi-frontend.md](docs/integrasi-frontend.md).
 
 ## Pengujian
 
