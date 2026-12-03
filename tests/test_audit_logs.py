@@ -1,94 +1,12 @@
 """Tinjau log audit oleh auditor dan administrator."""
 
-from datetime import UTC, datetime
-
 import pytest
 from sqlalchemy import select
 
-from app.models import AuditLog, AuditStatus, User
+from app.models import AuditLog, User
+from tests.audit_rows import OLD
 
 URL = "/api/audit-logs"
-OLD = {"to": "2021-01-01T00:00:00Z"}
-
-
-def at(day: int, hour: int = 9) -> datetime:
-    return datetime(2020, 1, day, hour, tzinfo=UTC)
-
-
-def add(db, action, status, when, *, username=None, detail=None, ip=None, documents=None):
-    user = db.scalar(select(User).where(User.username == username)) if username else None
-    log = AuditLog(
-        user_id=user.user_id if user else None,
-        username_snapshot=username,
-        action=action,
-        detail=detail,
-        documents=documents,
-        ip_address=ip,
-        status=status,
-        created_at=when,
-    )
-    db.add(log)
-    db.flush()
-    return log
-
-
-@pytest.fixture
-def logs(seeded):
-    rows = [
-        add(
-            seeded,
-            "QUERY",
-            AuditStatus.BERHASIL,
-            at(1),
-            username="karyawan_user",
-            detail="Cara mengajukan cuti?",
-            ip="10.0.0.1",
-            documents=["Panduan.pdf"],
-        ),
-        add(
-            seeded,
-            "LOGIN_ATTEMPT",
-            AuditStatus.GAGAL,
-            at(2),
-            username="hantu",
-            detail="Username atau password salah",
-            ip="10.0.0.9",
-        ),
-        add(
-            seeded,
-            "QUERY",
-            AuditStatus.WARNING,
-            at(3),
-            username="lia_umum",
-            detail="Diskon 50% untuk_semua",
-            ip="10.0.0.2",
-        ),
-        add(
-            seeded,
-            "ACCESS_DENIED",
-            AuditStatus.GAGAL,
-            at(4),
-            username="karyawan_user",
-            detail="GET /api/admin/users",
-            ip="10.0.0.1",
-        ),
-        add(
-            seeded,
-            "QUERY",
-            AuditStatus.BERHASIL,
-            at(4),
-            username="maya_hr",
-            detail="Jadwal gajian",
-            ip="10.0.0.3",
-        ),
-    ]
-    return rows
-
-
-@pytest.fixture
-def auditor(login, client):
-    login("auditor_int")
-    return client
 
 
 def ids(response):

@@ -1,12 +1,12 @@
 """Tinjau log audit (UC-10, FR-AUDIT-001). Terbuka untuk auditor dan administrator."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
-from app.core.dependencies import DbSession, Overseer
+from app.core.dependencies import ClientIp, DbSession, Overseer
 from app.models import AuditStatus
 from app.schemas.audit import (
     LABEL_STATUSES,
@@ -72,4 +72,24 @@ def on_load_audit_logs(
             gagal=counts[AuditStatus.GAGAL],
             warning=counts[AuditStatus.WARNING],
         ),
+    )
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses={
+        200: {"content": {"text/csv": {}}, "description": "Berkas CSV log audit"},
+        422: {"model": MessageResponse},
+    },
+)
+def on_export_audit_logs(
+    db: DbSession, current: Overseer, audit_filter: Filter, ip_address: ClientIp
+) -> Response:
+    content = audit_log_service.export_csv(db, current, audit_filter, ip_address)
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return Response(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="audit-log-{stamp}.csv"'},
     )

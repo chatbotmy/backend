@@ -1,5 +1,7 @@
-"""Pencarian log audit untuk administrator dan auditor."""
+"""Pencarian dan ekspor log audit untuk administrator dan auditor."""
 
+import csv
+import io
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -11,10 +13,27 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import InvalidInputError
 from app.models import AuditLog, AuditStatus, User
+from app.schemas.audit import STATUS_LABELS
+from app.services import audit_service
 from app.services.audit_service import AuditAction
+from app.services.auth_service import CurrentUser
 
 SortField = Literal["timestamp", "user", "action", "status"]
 SortOrder = Literal["asc", "desc"]
+
+MAX_EXPORT_ROWS = 50_000
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+CSV_HEADER = [
+    "ID",
+    "Waktu (UTC)",
+    "Nama",
+    "Username",
+    "Aksi",
+    "Detail",
+    "Dokumen",
+    "IP Address",
+    "Status",
+]
 
 
 @dataclass(frozen=True)
@@ -33,6 +52,18 @@ class AuditFilter:
         object.__setattr__(self, "end", _as_utc(self.end))
         if self.start and self.end and self.start > self.end:
             raise InvalidInputError("Waktu awal harus sebelum waktu akhir.", "from")
+
+    def describe(self) -> str:
+        parts = {
+            "search": self.search or None,
+            "userId": self.user_id,
+            "action": self.action,
+            "status": STATUS_LABELS[self.status] if self.status else None,
+            "from": self.start.isoformat() if self.start else None,
+            "to": self.end.isoformat() if self.end else None,
+        }
+        used = [f"{name}={value}" for name, value in parts.items() if value is not None]
+        return ", ".join(used) or "tanpa filter"
 
     def conditions(self, *, with_status: bool = True) -> list[ColumnElement[bool]]:
         conditions: list[ColumnElement[bool]] = []
@@ -112,3 +143,48 @@ def count_by_status(db: Session, audit_filter: AuditFilter) -> dict[AuditStatus,
     counts = dict.fromkeys(AuditStatus, 0)
     counts.update({status: total for status, total in rows})
     return counts
+
+
+def _cell(value: object) -> str:
+    """Teks yang diawali karakter rumus diberi tanda kutip agar tidak dijalankan spreadsheet."""
+    text = "" if value is None else str(value)
+    return f"'{text}" if text.startswith(FORMULA_PREFIXES) else text
+
+
+def export_csv(
+    db: Session, current: CurrentUser, audit_filter: AuditFilter, ip_address: str
+) -> str:
+    total = count(db, audit_filter)
+    if total > MAX_EXPORT_ROWS:
+        raise InvalidInputError(
+            f"Hasil berisi {total} log, maksimal {MAX_EXPORT_ROWS}. Persempit rentang waktu.",
+            "from",
+        )
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(CSV_HEADER)
+    for log, name in db.execute(search_query(audit_filter)):
+        writer.writerow(
+            _cell(value)
+            for value in (
+                log.log_id,
+                log.created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
+                name,
+                log.username_snapshot,
+                log.action,
+                log.detail,
+                "; ".join(log.documents or []),
+                log.ip_address,
+                STATUS_LABELS[log.status],
+            )
+        )
+    audit_service.record(
+        db,
+        AuditAction.AUDIT_EXPORTED,
+        AuditStatus.BERHASIL,
+        detail=f"Ekspor {total} log ({audit_filter.describe()})"[:1000],
+        ip_address=ip_address,
+        user=current.user,
+    )
+    db.commit()
+    return "\ufeff" + buffer.getvalue()
