@@ -1,0 +1,18 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /api/* /docs /openapi.json
+	handle @api {
+		reverse_proxy api:8001
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

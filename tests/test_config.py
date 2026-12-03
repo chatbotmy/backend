@@ -71,3 +71,26 @@ def test_nilai_kosong_di_env_dianggap_tidak_diisi(tmp_path):
 def test_password_role_aplikasi_kosong_ditolak(tmp_path):
     with pytest.raises(ValidationError, match="harus diisi bersamaan"):
         from_file(tmp_path, "APP_DB_USER=scca_api\nAPP_DB_PASSWORD=\n")
+
+
+def test_container_api_tanpa_password_pemilik():
+    settings = Settings(
+        _env_file=None,
+        jwt_secret="x" * 32,
+        app_env="production",
+        app_db_user="scca_api",
+        app_db_password=APP_PASSWORD,
+    )
+    assert settings.database_url.username == "scca_api"
+    with pytest.raises(ValueError, match="POSTGRES_PASSWORD diperlukan"):
+        settings.owner_database_url  # noqa: B018
+
+
+def test_tanpa_kredensial_database_ditolak():
+    with pytest.raises(ValidationError, match="Isi POSTGRES_PASSWORD"):
+        Settings(_env_file=None, jwt_secret="x" * 32)
+
+
+def test_alamat_server_bawaan_hanya_lokal():
+    settings = Settings(**BASE)
+    assert (settings.app_host, settings.app_port) == ("127.0.0.1", 8001)
