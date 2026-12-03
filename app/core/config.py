@@ -29,6 +29,17 @@ class Settings(BaseSettings):
     document_storage_dir: Path = Path("storage/documents")
     max_upload_mb: int = Field(default=25, gt=0)
 
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    embedding_cache_dir: Path = Path("storage/models")
+
+    llm_api_key: SecretStr | None = None
+    llm_base_url: str = "https://openrouter.ai/api/v1"
+    llm_model: str = "deepseek/deepseek-v4.1-flash"
+    llm_timeout_seconds: float = Field(default=30, gt=0)
+    retrieval_top_k: int = Field(default=6, gt=0, le=20)
+    retrieval_min_similarity: float = Field(default=0.25, ge=-1, le=1)
+    max_questions_per_hour: int = Field(default=60, gt=0)
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024

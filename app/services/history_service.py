@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import ColumnElement, and_, delete, func, insert, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import ChatHistory, ChatMessage, FeedbackRating, MessageSource
+from app.models import ChatHistory, ChatMessage, DocumentChunk, FeedbackRating, MessageSource
 from app.services.rag_service import Answer
 
 TITLE_LENGTH = 50
@@ -83,9 +83,10 @@ def save_answer(
     )
     if message is None:
         return None
+    existing = _existing_chunks(db, [source.chunk_id for source in answer.sources])
     message.sources = [
         MessageSource(
-            chunk_id=source.chunk_id,
+            chunk_id=source.chunk_id if source.chunk_id in existing else None,
             document_name=source.document_name,
             similarity_score=source.similarity_score,
         )
@@ -93,6 +94,19 @@ def save_answer(
     ]
     db.flush()
     return message
+
+
+def _existing_chunks(db: Session, chunk_ids: list) -> set:
+    """Potongan bisa terhapus oleh indeks ulang selagi jawaban disusun. Sitasi tetap disimpan."""
+    if not chunk_ids:
+        return set()
+    return set(
+        db.scalars(
+            select(DocumentChunk.chunk_id)
+            .where(DocumentChunk.chunk_id.in_(chunk_ids))
+            .with_for_update(read=True, key_share=True)
+        )
+    )
 
 
 def delete_history(db: Session, history_id: uuid.UUID, user_id: uuid.UUID) -> bool:

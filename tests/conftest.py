@@ -1,13 +1,17 @@
 """Fixture bersama. Seluruh test memakai database terpisah berakhiran _test."""
 
 import os
+import re
 import uuid
+import zlib
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import URL, Engine, create_engine, select
 from sqlalchemy.orm import Session
 
@@ -17,6 +21,7 @@ from app.core.database import get_db
 from app.main import app
 from app.models import AuditLog
 from app.seed import seed
+from app.services import embedding, indexing_service, llm_client
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
 
@@ -141,15 +146,84 @@ def real_login(real_engine: Engine):
 
     app.dependency_overrides[get_db] = sessions
     with TestClient(app) as client:
+        app.dependency_overrides[indexing_service.get_index_engine] = lambda: real_engine
 
         def _login(username: str) -> TestClient:
             client.post("/api/login", json={"username": username, "password": TEST_PASSWORD})
             return client
 
         yield _login
+        indexing_service.wait_for_jobs()
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
 def real_client(real_login) -> TestClient:
     return real_login("karyawan_user")
+
+
+class FakeEmbedder:
+    """Embedding tiruan berbasis kata, agar test tidak memuat model 1 GB."""
+
+    model_name = "uji/kata"
+
+    def count_tokens(self, text: str) -> int:
+        return len(text.split())
+
+    def embed(self, texts):
+        return [self.vector(text) for text in texts]
+
+    @staticmethod
+    def vector(text: str) -> list[float]:
+        values = [0.0] * 768
+        values[0] = 0.001
+        for word in re.findall(r"\w+", text.lower()):
+            values[zlib.crc32(word.encode()) % 767 + 1] += 1.0
+        norm = sum(value * value for value in values) ** 0.5
+        return [value / norm for value in values]
+
+
+@pytest.fixture(autouse=True)
+def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> FakeEmbedder:
+    fake = FakeEmbedder()
+    app.dependency_overrides[embedding.get_embedder] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(embedding.get_embedder, None)
+
+
+@pytest.fixture(autouse=True)
+def no_index_engine():
+    """Indeks memakai koneksi sendiri, sehingga hanya boleh diuji dengan real_engine."""
+
+    def forbidden():
+        raise AssertionError("Gunakan fixture real_login untuk menguji indeks")
+
+    app.dependency_overrides.setdefault(indexing_service.get_index_engine, forbidden)
+    yield
+    app.dependency_overrides.pop(indexing_service.get_index_engine, None)
+
+
+class FakeLlm:
+    """LLM tiruan. Jaringan sungguhan tidak pernah dipakai di test."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.responses: list[httpx.Response] = []
+
+    def reply(self, content: str, status: int = 200) -> None:
+        body = {"choices": [{"message": {"content": content}}]}
+        self.responses.append(httpx.Response(status, json=body))
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if not self.responses:
+            raise AssertionError("LLM dipanggil tanpa jawaban yang disiapkan")
+        return self.responses.pop(0)
+
+
+@pytest.fixture(autouse=True)
+def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLlm:
+    fake = FakeLlm()
+    monkeypatch.setattr(get_settings(), "llm_api_key", SecretStr("kunci-uji-rahasia"))
+    monkeypatch.setattr(llm_client, "get_transport", lambda: httpx.MockTransport(fake.handle))
+    return fake

@@ -23,6 +23,7 @@ from app.schemas.chat import (
 )
 from app.services import chat_service, history_service
 from app.services.auth_service import CurrentUser
+from app.services.embedding import Embedder, get_embedder
 from app.services.rag_service import AnswerGenerator, get_answer_generator
 
 router = APIRouter(
@@ -33,6 +34,7 @@ router = APIRouter(
 
 Karyawan = Annotated[CurrentUser, Depends(require_types(UserType.KARYAWAN))]
 Generator = Annotated[AnswerGenerator, Depends(get_answer_generator)]
+Embedding = Annotated[Embedder, Depends(get_embedder)]
 NOT_FOUND = {404: {"model": MessageResponse}}
 
 
@@ -40,17 +42,25 @@ def history_not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Percakapan tidak ditemukan.")
 
 
-@router.post("", responses={**NOT_FOUND, 503: {"model": QuestionFailedResponse}})
+@router.post(
+    "",
+    responses={
+        **NOT_FOUND,
+        429: {"model": MessageResponse},
+        503: {"model": QuestionFailedResponse},
+    },
+)
 def on_send_question(
     body: QuestionRequest,
     db: DbSession,
     current: Karyawan,
+    embedder: Embedding,
     generate: Generator,
     ip_address: ClientIp,
 ) -> QuestionResponse:
     try:
         message = chat_service.ask(
-            db, current, body.question, body.history_id, generate, ip_address
+            db, current, body.question, body.history_id, embedder, generate, ip_address
         )
     except chat_service.HistoryNotFoundError as error:
         db.commit()

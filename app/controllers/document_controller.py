@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
+from sqlalchemy import Engine
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
@@ -19,10 +20,18 @@ from app.schemas.admin import (
     DocumentResponse,
     DocumentUpdateRequest,
     DocumentUploadFields,
+    IndexJobResponse,
 )
 from app.schemas.auth import MessageResponse
 from app.schemas.common import PathId, SearchText
-from app.services import classification_service, document_service, document_storage, file_type
+from app.services import (
+    classification_service,
+    document_service,
+    document_storage,
+    file_type,
+    indexing_service,
+)
+from app.services.embedding import Embedder, get_embedder
 
 router = APIRouter(
     prefix="/admin/documents",
@@ -174,3 +183,20 @@ def on_delete_document(
     document_id: uuid.UUID, db: DbSession, current: Admin, ip_address: ClientIp
 ) -> None:
     document_service.delete_document(db, current, document_id, ip_address)
+
+
+@router.post(
+    "/index",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={409: {"model": MessageResponse}},
+)
+def on_refresh_index(
+    db: DbSession,
+    current: Admin,
+    engine: Annotated[Engine, Depends(indexing_service.get_index_engine)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+    ip_address: ClientIp,
+) -> IndexJobResponse:
+    job = indexing_service.start_job(engine, current, embedder, ip_address)
+    db.rollback()
+    return IndexJobResponse.from_job(job)
