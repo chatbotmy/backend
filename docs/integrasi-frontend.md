@@ -2,12 +2,48 @@
 
 ![Alur integrasi frontend](integration-flow.svg)
 
-Panduan ini untuk mengganti store mock di `chatbotmy/web` dengan API backend. Daftar lengkap request dan response ada di http://127.0.0.1:8001/docs setelah backend berjalan.
+Panduan ini untuk mengganti store mock di `chatbotmy/web` dengan API backend.
 
-## Menyiapkan
+## Menjalankan backend di laptop
 
-1. Pakai backend yang sudah di-deploy, atau jalankan sendiri sesuai bagian "Menjalankan" di README (port 8001).
-2. Tambahkan proxy di `vite.config.js`, sehingga browser hanya melihat satu origin dan cookie sesi ikut terkirim.
+Backend berjalan di Docker dengan konfigurasi yang sama seperti server sungguhan, termasuk HTTPS dan cookie `Secure`. Python tidak perlu dipasang.
+
+1. Pasang Docker Desktop dan pastikan sedang berjalan. Siapkan RAM kosong sekitar 3 GB dan disk sekitar 3 GB.
+2. Ambil kode backend, lalu salin contoh konfigurasi lokal menjadi `.env`:
+
+   ```bash
+   git clone https://github.com/chatbotmy/backend.git
+   cd backend
+   cp deploy/local.env.example .env
+   ```
+
+   Di Windows PowerShell, ganti `cp` dengan `copy`. Isi `LLM_API_KEY` dengan key OpenRouter milikmu sendiri jika ingin menguji jawaban chatbot. Tanpa key, semua fitur lain tetap berjalan, tetapi pertanyaan yang menemukan dokumen dijawab 503.
+
+3. Jalankan backend, lalu buat akun demo:
+
+   ```bash
+   docker compose -f compose.prod.yaml up -d --build
+   docker compose -f compose.prod.yaml run --rm migrate python -m app.seed --allow-production
+   ```
+
+   Start pertama mengunduh model embedding sekitar 1 GB, kira-kira 3 menit. Cek dengan `docker compose -f compose.prod.yaml ps` sampai `api` berstatus `healthy`. Start berikutnya sekitar 15 detik.
+
+4. Akun demo ada di README bagian "Akun demo". Passwordnya `SEED_PASSWORD` di `.env`, yaitu `DemoLokal2026abc`.
+
+Backend hanya dapat diakses dari laptop itu sendiri, di `https://localhost:8443`. Dokumentasi API ada di `https://localhost:8443/docs`. Browser akan memperingatkan sertifikatnya, karena sertifikat itu dibuat sendiri oleh Caddy untuk `localhost`.
+
+| Keperluan | Perintah |
+|---|---|
+| Menghentikan | `docker compose -f compose.prod.yaml down` |
+| Melihat log API | `docker compose -f compose.prod.yaml logs -f api` |
+| Memperbarui setelah `git pull` | `docker compose -f compose.prod.yaml up -d --build` |
+| Menghapus semua data dan mulai dari nol | `docker compose -f compose.prod.yaml down -v` |
+
+Jika port 8080 atau 8443 sudah dipakai aplikasi lain, ganti `HTTP_PORT` dan `HTTPS_PORT` di `.env`, lalu sesuaikan target proxy di bawah.
+
+## Menyambungkan Vite
+
+Tambahkan proxy di `vite.config.js`, sehingga browser hanya melihat satu origin dan cookie sesi ikut terkirim:
 
 ```js
 export default defineConfig({
@@ -15,17 +51,17 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8001',
+      '/api': { target: 'https://localhost:8443', changeOrigin: true, secure: false },
     },
   },
 })
 ```
 
-Jika memakai backend yang sudah di-deploy, ganti target proxy dengan `{ target: 'https://<domain-server>', changeOrigin: true }`. Lihat [deploy.md](deploy.md).
+`secure: false` diperlukan karena sertifikat lokal tadi. Jangan memakai pengaturan ini untuk server sungguhan.
 
-3. Buka frontend lewat `http://localhost:5173/web/`. Origin `http://localhost:5173` sudah ada di `APP_ORIGINS`. Jika memakai alamat lain, tambahkan alamat itu ke `APP_ORIGINS` di `.env` backend, karena POST, PUT, dan DELETE dari origin yang tidak terdaftar ditolak dengan 403.
+Buka frontend lewat `http://localhost:5173/web/` di Chrome atau Edge. Origin `http://localhost:5173` sudah ada di `APP_ORIGINS`. Jika memakai alamat lain, tambahkan alamat itu ke `APP_ORIGINS` di `.env` backend lalu jalankan ulang `up -d`, karena POST, PUT, dan DELETE dari origin yang tidak terdaftar ditolak dengan 403.
 
-Akun demo ada di README bagian "Akun demo". Passwordnya adalah `SEED_PASSWORD` di `.env` backend.
+Jika backend kelak di-deploy ke server, ganti target proxy dengan `{ target: 'https://<domain-server>', changeOrigin: true }`. Lihat [deploy.md](deploy.md).
 
 ## Memanggil API
 
