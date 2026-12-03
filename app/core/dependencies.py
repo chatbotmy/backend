@@ -60,3 +60,4 @@ def require_types(*allowed: UserType) -> Callable[..., CurrentUser]:
 
 
 Admin = Annotated[CurrentUser, Depends(require_types(UserType.ADMINISTRATOR))]
+Overseer = Annotated[CurrentUser, Depends(require_types(UserType.ADMINISTRATOR, UserType.AUDITOR))]

@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from app.controllers import (
+    audit_controller,
     auth_controller,
     chat_controller,
     classification_controller,
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     app.include_router(user_controller.router, prefix="/api")
     app.include_router(document_controller.router, prefix="/api")
     app.include_router(index_controller.router, prefix="/api")
+    app.include_router(audit_controller.router, prefix="/api")
     return app
 
 
