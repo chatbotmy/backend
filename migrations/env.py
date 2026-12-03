@@ -9,7 +9,7 @@ from app.models import Base
 if context.is_offline_mode():
     raise SystemExit("Migrasi offline tidak didukung.")
 
-url = context.config.attributes.get("database_url") or get_settings().database_url
+url = context.config.attributes.get("database_url") or get_settings().owner_database_url
 engine = create_engine(url)
 with engine.connect() as connection:
     context.configure(connection=connection, target_metadata=Base.metadata)

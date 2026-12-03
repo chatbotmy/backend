@@ -14,7 +14,7 @@ Backend API Sistem Chatbot Cerdas & Aman (SCCA), tugas besar Implementasi dan Pe
 Prasyarat: Python 3.13 dan Docker Desktop yang sedang berjalan.
 
 ```bash
-cp .env.example .env          # lalu isi POSTGRES_PASSWORD, SEED_PASSWORD, JWT_SECRET, dan LLM_API_KEY
+cp .env.example .env          # lalu isi POSTGRES_PASSWORD, APP_DB_PASSWORD, SEED_PASSWORD, JWT_SECRET, dan LLM_API_KEY
 docker compose up -d --wait
 
 python3.13 -m venv .venv
@@ -23,9 +23,12 @@ pip install -e '.[dev]'
 python -m app.services.embedding   # mengunduh model embedding sekitar 1 GB, cukup sekali
 
 alembic upgrade head
+python -m app.db_roles             # membuat role login APP_DB_USER untuk aplikasi
 python -m app.seed
 python -m app
 ```
+
+Migrasi, `app.db_roles`, dan retensi audit memakai `POSTGRES_USER` sebagai pemilik database. Aplikasi sendiri memakai `APP_DB_USER`, yang tidak dapat mengubah struktur tabel atau log audit. Jika `APP_DB_USER` dikosongkan, aplikasi memakai pemilik database. Mode production menolak keadaan itu.
 
 Dokumentasi API: http://127.0.0.1:8001/docs
 
@@ -38,6 +41,8 @@ ruff check . && ruff format --check .
 
 Test memakai database `chatbot_test`, yang dibuat otomatis saat container pertama kali dijalankan. Seluruh tabel di database itu dihapus dan dibuat ulang setiap kali test berjalan.
 
+Test berjalan sebagai role `scca_app_test` dengan hak yang sama seperti aplikasi. Role itu dibuat otomatis, sehingga `POSTGRES_USER` perlu hak CREATEROLE dan CREATEDB.
+
 ## Struktur
 
 | Folder | Isi |
@@ -48,6 +53,8 @@ Test memakai database `chatbot_test`, yang dibuat otomatis saat container pertam
 | `app/schemas` | Bentuk request dan response |
 | `app/services` | Logika autentikasi, percakapan, administrasi, audit, dan hak akses |
 | `app/seed.py` | Data awal dan akun demo |
+| `app/db_roles.py` | Pembuatan role login aplikasi |
+| `app/audit_retention.py` | Penghapusan log audit yang melewati masa retensi |
 | `migrations` | Migrasi Alembic |
 | `tests` | Pengujian otomatis |
 | `docs/schema` | Skema SQL untuk dokumentasi |
@@ -153,6 +160,47 @@ Keterbatasan yang diketahui:
 - Audit mencatat nama dokumen yang dikutip, belum mencatat potongan mana yang dikutip.
 - Jawaban lama di riwayat tetap terlihat walaupun hak akses ke dokumennya sudah dicabut.
 - Proses indeks berjalan di dalam server. Jika server berhenti, proses yang terputus ditandai gagal saat indeks dijalankan lagi.
+
+## Audit dan pemantauan
+
+![Alur audit dan pemantauan](docs/monitoring-flow.svg)
+
+Terbuka untuk administrator dan auditor. Karyawan mendapat 403, dan penolakannya tercatat di audit.
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/audit-logs` | Daftar log audit beserta jumlah per status |
+| `GET /api/audit-logs/export` | Mengunduh log audit sebagai CSV, dengan filter yang sama |
+| `GET /api/metrics` | Metrik kesehatan sistem dan aktivitas 24 jam terakhir |
+
+Parameter `GET /api/audit-logs`:
+
+| Parameter | Isi |
+|---|---|
+| `from`, `to` | Rentang waktu ISO 8601, keduanya inklusif. Tanpa zona waktu dianggap UTC, jadi frontend sebaiknya mengirim `+07:00` |
+| `userId` | UUID pengguna |
+| `action` | Salah satu aksi di bawah |
+| `status` | `Berhasil`, `Gagal`, atau `Warning` |
+| `search` | Nama, username, aksi, IP, atau isi detail |
+| `sort`, `order` | `timestamp`, `user`, `action`, atau `status`, lalu `asc` atau `desc`. Bawaannya terbaru dulu |
+| `limit`, `offset` | Halaman, maksimal 100 baris |
+
+`counts` berisi jumlah per status dengan filter yang sama, kecuali filter status, sehingga kartu ringkasan tetap lengkap saat satu status dipilih.
+
+Nilai `action`: `LOGIN_ATTEMPT`, `LOGOUT`, `ACCESS_DENIED`, `SECURITY_ALERT`, `QUERY`, `CHAT_DELETED`, `CLASSIFICATION_CREATED`, `CLASSIFICATION_DELETED`, `ROLE_CREATED`, `ROLE_UPDATED`, `ROLE_DELETED`, `USER_CREATED`, `USER_UPDATED`, `USER_DELETED`, `DOCUMENT_UPLOADED`, `DOCUMENT_VIEWED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, `INDEX_STARTED`, `AUDIT_EXPORTED`, `AUDIT_PURGED`.
+
+- Ekspor CSV dibatasi 50.000 baris, memakai BOM UTF-8 agar terbaca benar di Excel, dan tercatat sebagai `AUDIT_EXPORTED`. Sel yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi tanda kutip agar tidak dijalankan sebagai rumus.
+- `GET /api/metrics` mengisi enam kartu Metrik Sistem: `activeUsers`, `database.status`, `vectorDb.status`, `llm.status`, `responseTime.averageMs`, dan `documents.indexed`. `responseTime` mengukur waktu menyusun jawaban oleh LLM, belum termasuk pencarian dokumen. Pertanyaan yang tidak menemukan dokumen tercatat 0 ms.
+- Pengguna aktif adalah akun aktif yang punya sesi belum kedaluwarsa dan belum logout.
+- Status LLM dihitung dari 20 pertanyaan terakhir dalam satu jam, tanpa memanggil OpenRouter. Status menjadi `Degraded` jika ada yang gagal, dan `Error` jika setengahnya atau lebih gagal.
+- Aplikasi tidak memiliki hak UPDATE, DELETE, atau TRUNCATE pada `audit_logs`. Trigger tetap menolak perubahan walaupun dilakukan pemilik database.
+- Log yang lebih tua dari `AUDIT_RETENTION_DAYS` dihapus dengan `python -m app.audit_retention`. Jalankan berkala, misalnya lewat cron setiap hari. Database menolak retensi di bawah 30 hari, dan setiap purge tercatat sebagai `AUDIT_PURGED`.
+
+Keterbatasan yang diketahui:
+
+- Metrik dihitung saat diminta. Tabel `system_metrics` belum diisi, sehingga riwayat metrik belum ada.
+- Status basis data selalu `Online` jika respons diterima, karena login sendiri memerlukan database.
+- Waktu respons belum mencakup pencarian dokumen, sehingga belum dapat langsung dibandingkan dengan target NFR-PERF-001 (95% pertanyaan di bawah 5 detik).
 
 ## Akun demo
 

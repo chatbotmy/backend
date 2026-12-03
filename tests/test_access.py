@@ -190,12 +190,13 @@ def test_get_dari_origin_lain_tidak_diberi_izin_cors(client):
         "TRUNCATE audit_logs",
     ],
 )
-def test_audit_log_tidak_bisa_diubah(seeded, statement):
-    user = seeded.scalars(select(User).where(User.username == "karyawan_user")).one()
-    seeded.add(AuditLog(user_id=user.user_id, action="X", status=AuditStatus.GAGAL))
-    seeded.flush()
+def test_audit_log_tidak_bisa_diubah_pemilik(owner_db, statement):
+    """Trigger tetap menolak walaupun pelakunya pemilik tabel."""
+    user = owner_db.scalars(select(User).where(User.username == "karyawan_user")).one()
+    owner_db.add(AuditLog(user_id=user.user_id, action="X", status=AuditStatus.GAGAL))
+    owner_db.flush()
     with pytest.raises(DBAPIError, match="hanya boleh ditambah"):
-        seeded.execute(text(statement))
+        owner_db.execute(text(statement))
 
 
 def test_audit_log_dilepas_saat_user_dihapus(seeded):

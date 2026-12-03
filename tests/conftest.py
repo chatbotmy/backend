@@ -2,6 +2,7 @@
 
 import os
 import re
+import secrets
 import uuid
 import zlib
 from collections.abc import Iterator
@@ -15,15 +16,18 @@ from pydantic import SecretStr
 from sqlalchemy import URL, Engine, create_engine, select
 from sqlalchemy.orm import Session
 
+from app import db_roles
 from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
-from app.models import AuditLog
+from app.models import AuditLog, AuditStatus
 from app.seed import seed
 from app.services import embedding, indexing_service, llm_client
+from tests.audit_rows import add, at
 
 TEST_PASSWORD = "Rahasia123"  # noqa: S105
+APP_TEST_ROLE = "scca_app_test"
 
 
 @pytest.fixture(autouse=True)
@@ -43,7 +47,7 @@ def storage(tmp_path, monkeypatch: pytest.MonkeyPatch):
 def database_url() -> URL:
     name = os.environ.get("TEST_POSTGRES_DB", "chatbot_test")
     assert name.endswith("_test"), "Database test wajib berakhiran _test"
-    return get_settings().database_url.set(database=name)
+    return get_settings().owner_database_url.set(database=name)
 
 
 @pytest.fixture(scope="session")
@@ -63,12 +67,38 @@ def engine(database_url: URL, alembic_config: Config) -> Iterator[Engine]:
     engine.dispose()
 
 
+@pytest.fixture(scope="session")
+def app_database_url(engine: Engine, database_url: URL) -> URL:
+    """Test memakai role terbatas yang sama dengan aplikasi, bukan pemilik database."""
+    password = secrets.token_urlsafe(24)
+    db_roles.ensure_login_role(engine, APP_TEST_ROLE, password)
+    return database_url.set(username=APP_TEST_ROLE, password=password)
+
+
+@pytest.fixture(scope="session")
+def app_engine(app_database_url: URL) -> Iterator[Engine]:
+    engine = create_engine(app_database_url)
+    yield engine
+    engine.dispose()
+
+
 @pytest.fixture
-def db(engine: Engine) -> Iterator[Session]:
+def db(app_engine: Engine) -> Iterator[Session]:
     """Setiap test berjalan di transaksi yang selalu dibatalkan."""
+    with app_engine.connect() as connection:
+        transaction = connection.begin()
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            yield session
+        transaction.rollback()
+
+
+@pytest.fixture
+def owner_db(engine: Engine) -> Iterator[Session]:
+    """Sesi pemilik database, untuk menguji pertahanan yang tidak bergantung pada hak akses."""
     with engine.connect() as connection:
         transaction = connection.begin()
         with Session(connection, join_transaction_mode="create_savepoint") as session:
+            seed(session, TEST_PASSWORD)
             yield session
         transaction.rollback()
 
@@ -118,14 +148,17 @@ def audit(db: Session):
 
 
 @pytest.fixture
-def real_engine(engine: Engine, database_url: URL) -> Iterator[Engine]:
+def real_engine(
+    engine: Engine, app_engine: Engine, database_url: URL, app_database_url: URL
+) -> Iterator[Engine]:
     """Salinan database test sekali pakai, karena audit_logs tidak bisa dibersihkan."""
     name = f"scca_{uuid.uuid4().hex[:12]}_test"
     engine.dispose()
+    app_engine.dispose()
     admin = create_engine(database_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
     with admin.connect() as connection:
         connection.exec_driver_sql(f'CREATE DATABASE "{name}" TEMPLATE "{database_url.database}"')
-    copy = create_engine(database_url.set(database=name))
+    copy = create_engine(app_database_url.set(database=name))
     yield copy
     copy.dispose()
     with admin.connect() as connection:
@@ -227,3 +260,62 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLlm:
     monkeypatch.setattr(get_settings(), "llm_api_key", SecretStr("kunci-uji-rahasia"))
     monkeypatch.setattr(llm_client, "get_transport", lambda: httpx.MockTransport(fake.handle))
     return fake
+
+
+@pytest.fixture
+def logs(seeded):
+    rows = [
+        add(
+            seeded,
+            "QUERY",
+            AuditStatus.BERHASIL,
+            at(1),
+            username="karyawan_user",
+            detail="Cara mengajukan cuti?",
+            ip="10.0.0.1",
+            documents=["Panduan.pdf"],
+        ),
+        add(
+            seeded,
+            "LOGIN_ATTEMPT",
+            AuditStatus.GAGAL,
+            at(2),
+            username="hantu",
+            detail="Username atau password salah",
+            ip="10.0.0.9",
+        ),
+        add(
+            seeded,
+            "QUERY",
+            AuditStatus.WARNING,
+            at(3),
+            username="lia_umum",
+            detail="Diskon 50% untuk_semua",
+            ip="10.0.0.2",
+        ),
+        add(
+            seeded,
+            "ACCESS_DENIED",
+            AuditStatus.GAGAL,
+            at(4),
+            username="karyawan_user",
+            detail="GET /api/admin/users",
+            ip="10.0.0.1",
+        ),
+        add(
+            seeded,
+            "QUERY",
+            AuditStatus.BERHASIL,
+            at(4),
+            username="maya_hr",
+            detail="Jadwal gajian",
+            ip="10.0.0.3",
+        ),
+    ]
+    return rows
+
+
+@pytest.fixture
+def auditor(login, client):
+    login("auditor_int")
+    return client

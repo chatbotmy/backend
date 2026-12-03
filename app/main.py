@@ -3,12 +3,14 @@
 from fastapi import FastAPI
 
 from app.controllers import (
+    audit_controller,
     auth_controller,
     chat_controller,
     classification_controller,
     document_controller,
     health_controller,
     index_controller,
+    metrics_controller,
     role_controller,
     user_controller,
 )
@@ -21,7 +23,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="SCCA Backend",
         description="API Sistem Chatbot Cerdas & Aman",
-        version="0.5.0",
+        version="0.6.0",
     )
     register_error_handlers(app)
     app.add_middleware(BodyLimitMiddleware)
@@ -34,6 +36,8 @@ def create_app() -> FastAPI:
     app.include_router(user_controller.router, prefix="/api")
     app.include_router(document_controller.router, prefix="/api")
     app.include_router(index_controller.router, prefix="/api")
+    app.include_router(audit_controller.router, prefix="/api")
+    app.include_router(metrics_controller.router, prefix="/api")
     return app
 
 
