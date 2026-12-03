@@ -36,6 +36,10 @@ Dokumentasi API: http://127.0.0.1:8001/docs
 
 Panduan menghubungkan frontend Vue ada di [docs/integrasi-frontend.md](docs/integrasi-frontend.md).
 
+## Deploy
+
+Deploy ke VPS memakai `compose.prod.yaml` dengan Caddy untuk HTTPS. Langkahnya ada di [docs/deploy.md](docs/deploy.md).
+
 ## Pengujian
 
 ```bash

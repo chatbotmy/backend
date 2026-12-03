@@ -6,7 +6,7 @@ Panduan ini untuk mengganti store mock di `chatbotmy/web` dengan API backend. Da
 
 ## Menyiapkan
 
-1. Jalankan backend sesuai bagian "Menjalankan" di README. API berjalan di port 8001.
+1. Pakai backend yang sudah di-deploy, atau jalankan sendiri sesuai bagian "Menjalankan" di README (port 8001).
 2. Tambahkan proxy di `vite.config.js`, sehingga browser hanya melihat satu origin dan cookie sesi ikut terkirim.
 
 ```js
@@ -20,6 +20,8 @@ export default defineConfig({
   },
 })
 ```
+
+Jika memakai backend yang sudah di-deploy, ganti target proxy dengan `{ target: 'https://<domain-server>', changeOrigin: true }`. Lihat [deploy.md](deploy.md).
 
 3. Buka frontend lewat `http://localhost:5173/web/`. Origin `http://localhost:5173` sudah ada di `APP_ORIGINS`. Jika memakai alamat lain, tambahkan alamat itu ke `APP_ORIGINS` di `.env` backend, karena POST, PUT, dan DELETE dari origin yang tidak terdaftar ditolak dengan 403.
 
