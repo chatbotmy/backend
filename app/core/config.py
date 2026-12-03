@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, IPvAnyNetwork, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     session_minutes: int = Field(default=60, gt=0)
     app_origins: list[str] = []
+    trusted_proxies: list[IPvAnyNetwork] = []
 
     seed_password: SecretStr | None = None
 

@@ -6,6 +6,8 @@ from typing import Annotated
 from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core import client_ip
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.models import AuditStatus, UserType
 from app.services import audit_service, auth_service
@@ -19,7 +21,11 @@ SessionToken = Annotated[str | None, Cookie(alias=COOKIE_NAME, include_in_schema
 
 
 def get_client_ip(request: Request) -> str:
-    return request.client.host[:45] if request.client else "unknown"
+    return client_ip.resolve(
+        request.client.host if request.client else None,
+        request.headers.getlist("x-forwarded-for"),
+        get_settings().trusted_proxies,
+    )
 
 
 ClientIp = Annotated[str, Depends(get_client_ip)]
