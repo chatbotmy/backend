@@ -5,7 +5,7 @@ import sys
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import get_engine
 from app.core.security import hash_password, is_valid_password
 from app.models import ClassificationLevel, DocumentClassification, Role, User, UserType
@@ -84,12 +84,24 @@ def seed(session: Session, password: str) -> None:
     session.flush()
 
 
-def main() -> None:
-    settings = get_settings()
-    if settings.app_env == "production":
-        sys.exit("Seed akun demo tidak boleh dijalankan di production.")
+MIN_PRODUCTION_SEED_LENGTH = 16
+
+
+def check_allowed(settings: Settings, argv: list[str]) -> None:
+    """Akun demo di server publik hanya dengan persetujuan eksplisit dan password panjang."""
     if settings.seed_password is None:
         sys.exit("SEED_PASSWORD belum diisi pada .env.")
+    if not settings.is_production:
+        return
+    if "--allow-production" not in argv:
+        sys.exit("Seed akun demo di production harus memakai --allow-production.")
+    if len(settings.seed_password.get_secret_value()) < MIN_PRODUCTION_SEED_LENGTH:
+        sys.exit(f"SEED_PASSWORD di production minimal {MIN_PRODUCTION_SEED_LENGTH} karakter.")
+
+
+def main() -> None:
+    settings = get_settings()
+    check_allowed(settings, sys.argv[1:])
     try:
         with Session(get_engine()) as session, session.begin():
             seed(session, settings.seed_password.get_secret_value())

@@ -2,9 +2,10 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.security import hash_password, is_valid_password, verify_password
 from app.models import DocumentClassification, Role, RolePermission, User, UserType
-from app.seed import CLASSIFICATIONS, ROLES, USERS, seed
+from app.seed import CLASSIFICATIONS, ROLES, USERS, check_allowed, seed
 from tests.conftest import TEST_PASSWORD
 
 
@@ -99,3 +100,44 @@ def test_password_salah_atau_terlalu_panjang_ditolak() -> None:
 def test_cost_bcrypt_produksi(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.undo()
     assert hash_password("Rahasia123").startswith("$2b$12$")
+
+
+SEED_SETTINGS = {"_env_file": None, "postgres_password": "x", "jwt_secret": "x" * 32}
+
+
+@pytest.mark.parametrize(
+    ("env", "password", "argv", "message"),
+    [
+        ("development", None, [], "SEED_PASSWORD belum diisi"),
+        ("production", "Panjang1234567890", [], "--allow-production"),
+        ("production", "Pendek123", ["--allow-production"], "minimal 16 karakter"),
+    ],
+)
+def test_seed_ditolak(env, password, argv, message):
+    settings = Settings(
+        **SEED_SETTINGS,
+        app_env=env,
+        seed_password=password,
+        app_db_user="scca_api",
+        app_db_password="sandi-api",  # noqa: S106
+    )
+    with pytest.raises(SystemExit, match=message):
+        check_allowed(settings, argv)
+
+
+@pytest.mark.parametrize(
+    ("env", "password", "argv"),
+    [
+        ("development", "Rahasia123", []),
+        ("production", "Panjang1234567890", ["--allow-production"]),
+    ],
+)
+def test_seed_diizinkan(env, password, argv):
+    settings = Settings(
+        **SEED_SETTINGS,
+        app_env=env,
+        seed_password=password,
+        app_db_user="scca_api",
+        app_db_password="sandi-api",  # noqa: S106
+    )
+    check_allowed(settings, argv)

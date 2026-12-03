@@ -4,10 +4,12 @@ import uvicorn
 
 from app.core.config import get_settings
 
+settings = get_settings()
 uvicorn.run(
     "app.main:app",
-    host="127.0.0.1",
-    port=8001,
-    reload=not get_settings().is_production,
+    host=settings.app_host,
+    port=settings.app_port,
+    reload=not settings.is_production,
     proxy_headers=False,
+    server_header=False,
 )
