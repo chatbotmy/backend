@@ -81,6 +81,7 @@ UPLOAD_SCHEMA = {
 @dataclass(frozen=True)
 class Upload:
     file: BinaryIO
+    original_filename: str
     name: str
     classification_ids: list[int]
 
@@ -105,8 +106,9 @@ async def read_upload(request: Request, current: Admin) -> AsyncIterator[Upload]
             raise RequestValidationError(
                 [item | {"loc": ("body", *item["loc"])} for item in error.errors()]
             ) from error
-        name = file_type.clean_file_name(fields.name or file.filename)
-        yield Upload(file.file, name, fields.classification_ids)
+        original_filename = file_type.clean_file_name(file.filename)
+        name = file_type.clean_file_name(fields.name or original_filename)
+        yield Upload(file.file, original_filename, name, fields.classification_ids)
     finally:
         await form.close()
 
@@ -124,14 +126,15 @@ def on_add_document(
     ip_address: ClientIp,
 ) -> DocumentResponse:
     classifications = classification_service.get_classifications(db, upload.classification_ids)
-    detected = file_type.detect(upload.name, upload.file)
+    detected = file_type.detect(upload.original_filename, upload.file)
+    display_name = file_type.ensure_matching_extension(upload.name, detected)
     document_id = uuid.uuid4()
     with document_storage.saved(upload.file, document_id) as size:
         document = document_service.add_document(
             db,
             current,
             document_id=document_id,
-            name=upload.name,
+            name=display_name,
             file_type=detected,
             size=size,
             classifications=classifications,

@@ -19,6 +19,10 @@ class InvalidCredentialsError(Exception):
     pass
 
 
+class InactiveAccountError(Exception):
+    pass
+
+
 class TooManyAttemptsError(Exception):
     pass
 
@@ -32,8 +36,10 @@ class CurrentUser:
 def verify_credentials(db: Session, username: str, password: str) -> User | None:
     user = db.scalar(select(User).options(joinedload(User.role)).where(User.username == username))
     matches = verify_password(password, user.password_hash if user else DUMMY_PASSWORD_HASH)
-    if user is None or not matches or not user.is_active or user.deleted_at is not None:
+    if user is None or not matches or user.deleted_at is not None:
         return None
+    if not user.is_active:
+        raise InactiveAccountError
     return user
 
 
@@ -44,7 +50,18 @@ def login(db: Session, username: str, password: str, ip_address: str) -> tuple[U
     ):
         raise TooManyAttemptsError
 
-    user = verify_credentials(db, username, password)
+    try:
+        user = verify_credentials(db, username, password)
+    except InactiveAccountError:
+        audit_service.record(
+            db,
+            AuditAction.LOGIN_ATTEMPT,
+            AuditStatus.GAGAL,
+            detail="Akun non-aktif",
+            ip_address=ip_address,
+            username=username,
+        )
+        raise
     if user is None:
         _record_failure(db, username, ip_address)
         raise InvalidCredentialsError

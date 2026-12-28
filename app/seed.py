@@ -36,12 +36,7 @@ ROLES = [
 USERS = [
     ("super_admin", "Budi Santoso", "budi.s", "IT", UserType.ADMINISTRATOR, None),
     ("auditor_int", "Siti Nurhalizah", "siti.n", "Kepatuhan", UserType.AUDITOR, None),
-    ("alex_ceo", "Alexander Hartanto", "alex", "Executive Board", UserType.KARYAWAN, "CEO"),
     ("karyawan_user", "Ahmad Rizki", "ahmad.r", "Finance", UserType.KARYAWAN, "Finance"),
-    ("maya_hr", "Maya Melinda", "maya.m", "Human Resources", UserType.KARYAWAN, "HRD"),
-    ("bagus_legal", "Bagus Pratama", "bagus.p", "Legal", UserType.KARYAWAN, "Legal Counsel"),
-    ("eko_it", "Eko Prasetyo", "eko.p", "IT", UserType.KARYAWAN, "IT Security"),
-    ("lia_umum", "Lia Anggraini", "lia.a", "Operasional", UserType.KARYAWAN, "Karyawan Umum"),
 ]
 
 

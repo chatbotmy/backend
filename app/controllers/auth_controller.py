@@ -24,7 +24,11 @@ router = APIRouter(tags=["Auth"])
 
 @router.post(
     "/login",
-    responses={401: {"model": MessageResponse}, 429: {"model": MessageResponse}},
+    responses={
+        401: {"model": MessageResponse},
+        403: {"model": MessageResponse},
+        429: {"model": MessageResponse},
+    },
 )
 def on_login(
     body: LoginRequest,
@@ -35,6 +39,12 @@ def on_login(
 ) -> LoginResponse:
     try:
         user, new_token = auth_service.login(db, body.username, body.password, ip_address)
+    except auth_service.InactiveAccountError as error:
+        db.commit()
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator.",
+        ) from error
     except auth_service.InvalidCredentialsError as error:
         db.commit()
         raise HTTPException(

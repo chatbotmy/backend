@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_base_url: str = "https://openrouter.ai/api/v1"
     llm_model: str = "deepseek/deepseek-v4.1-flash"
+    llm_fallback_api_key: SecretStr | None = None
+    llm_fallback_base_url: str | None = None
+    llm_fallback_model: str | None = None
+    llm_fallback2_api_key: SecretStr | None = None
+    llm_fallback2_base_url: str | None = None
+    llm_fallback2_model: str | None = None
     llm_timeout_seconds: float = Field(default=30, gt=0)
     retrieval_top_k: int = Field(default=6, gt=0, le=20)
     retrieval_min_similarity: float = Field(default=0.25, ge=-1, le=1)

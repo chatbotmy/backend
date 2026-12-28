@@ -29,8 +29,33 @@ def clean_file_name(value: str | None) -> str:
     return name
 
 
+def ensure_matching_extension(name: str, detected_type: str) -> str:
+    """Pastikan nama tampilan valid dan memakai ekstensi yang cocok dengan berkas asli."""
+    if name.startswith(".") or name in {".", ".."}:
+        raise InvalidInputError("Nama berkas tidak valid.", "name")
+    path = PurePosixPath(name)
+    if not path.stem or path.stem in {".", ".."}:
+        raise InvalidInputError("Nama berkas tidak valid.", "name")
+    expected_ext = f".{detected_type.lower()}"
+    suffix = path.suffix.lower()
+    if not suffix:
+        candidate = f"{name}{expected_ext}"
+        if len(candidate) > MAX_NAME_LENGTH:
+            raise InvalidInputError("Nama berkas terlalu panjang.", "name")
+        return candidate
+    if suffix != expected_ext:
+        raise InvalidInputError(
+            f"Ekstensi nama berkas ({suffix}) harus sesuai dengan berkas asli ({expected_ext}).",
+            "name",
+        )
+    return name
+
+
 def detect(name: str, source: BinaryIO) -> str:
-    file_type = PurePosixPath(name).suffix[1:].upper()
+    suffix = PurePosixPath(name).suffix
+    if not suffix or len(suffix) < 2:
+        raise InvalidInputError("Format berkas harus PDF, DOCX, XLSX, atau TXT.", "file")
+    file_type = suffix[1:].upper()
     if file_type not in MEDIA_TYPES:
         raise InvalidInputError("Format berkas harus PDF, DOCX, XLSX, atau TXT.", "file")
     checks = {"PDF": _is_pdf, "TXT": _is_text}
